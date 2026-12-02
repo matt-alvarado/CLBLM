@@ -315,11 +315,20 @@ assumed when writing their files.
 - [ ] `HITRAN_API_KEY` in the LBLRTM environment -> fetch file names, download ~950
       data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
       `hx/` files and the new `FSCDXS`.
-- [ ] Short-lived VOC defaults (ethane, propane, butanes, pentanes, trans-2-butene,
-      cyclopentane/hexane, BTEX, methanol, ethanol, acetaldehyde, DMS, CHCl3,
-      1,2-dichloroethane) from ATom merged files (ESPO archive, public; host now
-      allowed). CHCl3 and 1,2-DCE 2020 surface values available from AGAGE (8.4 and
-      6.7 ppt).
+- [ ] Short-lived VOC defaults from the ATom merged files (2016-2018, all four
+      deployments). Script ready: `tools/xs_update/atom_vocs.py` (bin on US Standard
+      altitude from static pressure, medians per 10-degree latitude band, cos(lat)
+      weighted; above the top ATom level decay with WACCM 2020 mean age of air and
+      the species lifetime). Blocked: espoarchive.nasa.gov resets every connection
+      since 2026-12-02 ~10:35 UTC (worked at ~10:25 UTC); the ORNL DAAC copy needs a
+      NASA Earthdata token (declined for now).
+      - WAS merge: ethane, propane, n-/iso-butane, n-pentane, benzene, toluene,
+        o-xylene, m+p-xylene (proposed 2:1 m:p split), DMS, CHCl3, 1,2-DCE.
+      - TOGA merge: methanol, ethanol, acetaldehyde (variable names to confirm).
+      - Not in ATom: trans-2-butene, cyclopentane, cyclohexane, neopentane
+        (proposed: no default).
+      - CHCl3 and 1,2-DCE could instead be scaled to the AGAGE 2020 surface means
+        (8.4 and 6.7 ppt).
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
