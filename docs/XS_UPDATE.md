@@ -52,7 +52,7 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `0b7bd31` | `MX_XS` 50 -> 150; 95 new ALIAS/XSMASS entries (indices 45-139); new `MX_XS_TEMP=12`, `MX_XS_SPEC=6`; hard-coded `(6,5,MX_XS)`/`(5,MX_XS)` arrays sized from them; FSCDXS reader accepts > 6 temperature files; temp-file suffix `I1,I3.3` |
 | `b9113a9` | `AMOLX` has `MX_XS` columns; 2020 default profiles for 14 long-lived species; -99 = no default; `checkStdXsProfile` stops the scene writer if a default is requested for a molecule without one |
 | `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
-| (next) | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
+| `c365efe` | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
 
 ### FSCDXS format extension
 Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
@@ -182,8 +182,8 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
 ## 6. New molecules
 
 `profile` = default 2020 profile; `pending` = default to be added (short-lived VOCs from
-ATom); `no default` = user must supply a profile. Totals: 17 profile, 21 pending,
-57 no default. Bands/T = number of bands and maximum temperatures per band in the plan;
+ATom); `no default` = user must supply a profile. Totals: 17 profile, 20 pending,
+58 no default. Bands/T = number of bands and maximum temperatures per band in the plan;
 p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported).
 
 | Index | ALIAS 1 | ALIAS 2 | HITRAN name | Formula | Mass | Bands | T | p min | Default |
