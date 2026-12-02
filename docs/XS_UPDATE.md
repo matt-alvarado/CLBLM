@@ -58,7 +58,7 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `b9113a9` | `AMOLX` has `MX_XS` columns; 2020 default profiles for 14 long-lived species; -99 = no default; `checkStdXsProfile` stops the scene writer if a default is requested for a molecule without one |
 | `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
 | `c365efe` | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
-| (this commit) | ATom default profiles for 13 short-lived VOCs; 7 more get no default |
+| `d6e7cec` | ATom default profiles for 13 short-lived VOCs; 7 more get no default |
 
 ### FSCDXS format extension
 Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
