@@ -238,20 +238,20 @@ MODULE Module_Config
 
       !---
       character(200) :: clblmInPath   = 'clblm_out/'
-      character(200) :: inFile_OD     = ''
-      character(200) :: inFile_Rad    = ''
-      character(200) :: inFile_TxTot  = ''
-      character(200) :: inFile_TxPrfl = ''
-      character(200) :: inFile_Jac    = ''
+      character(256) :: inFile_OD     = ''
+      character(256) :: inFile_Rad    = ''
+      character(256) :: inFile_TxTot  = ''
+      character(256) :: inFile_TxPrfl = ''
+      character(256) :: inFile_Jac    = ''
 
 
       !--- Output data
       character(200) :: clblmOutPath    = 'clblm_out/'
-      character(200) :: outPath_OD      = ''
-      character(200) :: outPath_Rad     = ''
-      character(200) :: outPath_TxTot   = ''
-      character(200) :: outPath_TxPrfl  = ''
-      character(200) :: outPath_Jac     = ''
+      character(256) :: outPath_OD      = ''
+      character(256) :: outPath_Rad     = ''
+      character(256) :: outPath_TxTot   = ''
+      character(256) :: outPath_TxPrfl  = ''
+      character(256) :: outPath_Jac     = ''
       character(20)  :: rootName_OD     = 'od'        !e.g. od_sNNN_LLL.nc
       character(20)  :: rootName_Rad    = 'rad'       !e.g. rad_mono_o10km-a40deg_sNNN.nc
       character(20)  :: rootName_TxTot  = 'tx-total'  !e.g. tx-total_mono_sNNN.nc

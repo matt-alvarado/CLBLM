@@ -295,6 +295,17 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
   `A(J-1)..A(J+2)` could leave the array at a panel edge (truncated ILO/J; `A(0)` read in
   `XSECTM` with the same scene). Indices are now clamped to the array; results are
   unchanged wherever the window is inside it.
+- **JSON string values cut at 100 characters** (fixed 2026-12-02; not an XS bug, found
+  in the same runs): `maxStringLength = 100` in `src/json/jsonlib/jsonModule.f90`
+  silently truncated every string value in `clblm_config.json`, so a long absolute
+  `scene-file` path stopped CLBLM with "Scene file is not exist". `clblm-out` paths were
+  cut at 40 characters (`clblm_out_solver_type%path` used `maxNameLength`). Now
+  `maxStringLength = 256` (= `MAX_STRING_LENGTH`, the length of the config path
+  variables), the `clblm-out` path is `MAX_STRING_LENGTH`, `ioFiles%inFile_*` and
+  `outPath_*` are 256 (were 200), and a longer string value stops the parser with
+  `ERROR: JSON string value longer than 256 characters` instead of truncating. Tested: a
+  105-character scene path and a 169-character output path run; results are
+  bit-identical to the same case with short relative paths.
 
 ### 5.2 Not fixed (pre-existing)
 - LBLRTM `XSFILE(6,5,mx_xs)` with an `NSPECR > 6` check: a 6-band molecule (CH3CN)

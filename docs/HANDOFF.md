@@ -47,6 +47,9 @@ was allowed to push to), which starts at this branch's tip `75ae9b9`; fast-forwa
   scanning-function table, undefined `NOUT` (huge allocations). After the fixes all
   cases pass: default profiles with and without XS pressure convolution, a
   12-temperature C2F6 band with a user profile, and the no-default stop.
+- Later in the session: JSON config string values were cut at 100 characters (paths
+  in `clblm-out` at 40); fixed, limit now 256 with an error above it
+  (`docs/XS_UPDATE.md` 5.1). Long absolute paths no longer need symlinks.
 
 **Decisions at the end of the second session**: `claude/hitran-cross-sections-lblrtm-2ofeva`
 was fast-forwarded to `claude/magical-shannon-tzwkc5`; it is again the single
@@ -245,6 +248,7 @@ make CL=gfortran all \
   "NETCDF_LIBRARY_LINK=$(nf-config --flibs)"
 ```
 - `-fallow-argument-mismatch` is needed for pre-existing BUFIN/BUFOUT calls.
+- A run directory needs an existing `clblm_out/` (CLBLM writes `clblm_out/TAPE6` there).
 - The Makefile's own `nc-config --fflags` does not find `netcdf.mod`; `-I/usr/include`
   does.
 - Build in a scratch copy to avoid `.o/.mod/.a` files in the repo (the Makefile writes

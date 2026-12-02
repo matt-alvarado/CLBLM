@@ -21,7 +21,7 @@ module JsonModule
 
     private
     integer, public, parameter :: maxNameLength = 40
-    integer, public, parameter :: maxStringLength = 100
+    integer, public, parameter :: maxStringLength = 256
     integer, public, parameter :: typeJson = 0
     integer, public, parameter :: typeInt  = 1
     integer, public, parameter :: typeFloat = 2

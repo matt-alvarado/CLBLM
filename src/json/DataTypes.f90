@@ -39,7 +39,7 @@ end type
 type clblm_out_solver_type
     !sequence
     character(len=maxNameLength) :: solver_type = repeat(' ', maxNameLength)    ! mono or convolved
-    character(len=maxNameLength) :: path        = repeat(' ', maxNameLength)    ! filename or path
+    character(len=MAX_STRING_LENGTH) :: path        = repeat(' ', MAX_STRING_LENGTH)    ! filename or path
 end type
 type clblm_out_type
     !sequence

@@ -292,6 +292,11 @@ contains
             call findInBuf('"', bufLine, bufPos)
             if (l0==bufLine) then
                curBuf => buffer(bufLine)
+               if (bufPos-p0 > maxStringLength) then
+                  print *,'ERROR: JSON string value longer than ',maxStringLength,' characters: ', &
+                          curBuf(p0:bufPos-1)
+                  call exit(1)
+               end if
                value%chrDat=curBuf(p0:bufPos-1)
             else
                print *,'multiline string. fix here'
