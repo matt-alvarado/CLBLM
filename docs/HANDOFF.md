@@ -110,7 +110,7 @@ Commits on the branch (oldest first):
 | `d6e7cec` | ATom defaults for 13 short-lived VOCs; 7 more no default |
 | `fadb27e`, `1be60c6` | log updates |
 | `cfd2998` | CHCl3 and 1,2-DCE rescaled to AGAGE 2020 |
-| (this commit) | `docs/HANDOFF.md`, `tools/xs_update/README.md`, `tools/xs_update/data/`, README and log updates |
+| `8aa2de1` | `docs/HANDOFF.md`, `tools/xs_update/README.md`, `tools/xs_update/data/`, README and log updates |
 
 Status of the 95 new molecules' default profiles: **30 with a profile, 65 no default,
 0 pending** (table in `docs/XS_UPDATE.md` section 6).

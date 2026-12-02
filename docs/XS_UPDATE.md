@@ -67,7 +67,7 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `d6e7cec` | ATom default profiles for 13 short-lived VOCs; 7 more get no default |
 | `cfd2998` | CHCl3 and 1,2-DCE ATom profiles rescaled to the AGAGE 2020 surface means |
 | `e078eee`, `f621661`, `522b6e4`, `fadb27e`, `1be60c6` | this log, `tools/xs_update/` scripts, status updates |
-| (handoff commit) | `docs/HANDOFF.md`, `tools/xs_update/README.md`, intermediate data in `tools/xs_update/data/`, README pointer |
+| `8aa2de1` | `docs/HANDOFF.md`, `tools/xs_update/README.md`, intermediate data in `tools/xs_update/data/`, README pointer |
 
 Source files touched: `src/common/clblm_ConstParam.f90` (MX_XS, MX_XS_TEMP, MX_XS_SPEC,
 NXS_DEF, ALIAS, XSMASS), `src/clblm_src/clblm_ODLAY_XSect.f90` (limits, FSCDXS reader,
