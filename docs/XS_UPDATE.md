@@ -270,18 +270,27 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
   `readXsMasterFile`: HCFC-124/CHClFCF3 -> HCF5AT1..CT1; HCFC-225ca/CHCl2C2F5 -> HCF6*.
   The default profiles of 28/29 are -99 (no default), so a user profile is required.
 
+- **Old files in Torr without the `TORR` flag** (fixed 2026-12-02): header pressure is
+  read as mb unless `SOURCE(3)='      TORR'`. Still-used old HITRAN-derived files in Torr
+  (HITRAN metadata): NF3, furan, acetic acid 760 Torr (PNNL); HFC-236fa (`CF3CH2CF3`),
+  HFC-245fa (`CHF2CH2CF3`) 700 Torr; PAN 0.8 Torr. The data pressure was taken 1.33x too
+  low, so XSBINF re-broadened them in layers between the assumed and true pressure.
+  (Propene, isoprene, HFC-23 were already replaced by the HITRAN update; files at p = 0
+  are Doppler-limited and unaffected; HNO3 `LBLRTM`-source files left as they are.)
+- **HCFC-225cb had no data** (fixed 2026-12-02): FSCDXS record and `xs/HCF7AT1-3` headers
+  used the 11-character name `C2HCl2F3CF2`, shifting every column and matching no ALIAS.
+- Both fixes: `tools/xs_update/fix_old_xs.py` writes corrected copies into `hx/`
+  (`X016*` PAN, `X030*` HCFC-225cb, `X036A01`, `X037A01`, `X038*` NF3, `X041*` furan,
+  `X042*` acetic acid; TORR flag set, the old `SOURCE(3)` broadener/reference text moved to
+  `SOURCE(2)`) and repoints the FSCDXS records; the submodule files are unchanged. Run it
+  after `build_xs.py convert`. Check: `readXsMasterFile` 138 molecules, 777 files, 0 problems.
+- **Placeholder aliases** (fixed 2026-12-02): `xsMolNum` matched `ZZZZZZ`/`ZZZZZZZZ`
+  (placeholder ALIAS entries, e.g. slot 12); now returns -1 for them.
+
 ### 5.2 Not fixed (pre-existing)
-- `C2HCl2F3CF2` (HCFC-225cb; 11-character name overflowing the A10 field, also in the
-  `xs/HCF7AT1-3` headers) has no matching ALIAS, so `readXsMasterFile` silently ignores
-  it and HCFC-225cb has no data in CLBLM. Not fixed in CLBLM (fixed in the LBLRTM
-  package, which ships corrected headers in the cross-sections patch).
-- Several older HITRAN-derived files (e.g. propene `C3H6*`, isoprene, HFC-23 PNNL)
-  give pressure in Torr without the `TORR` flag in `SOURCE(3)`, so CLBLM/LBLRTM read
-  it as mb. Affects only the broadening reference pressure.
 - LBLRTM `XSFILE(6,5,mx_xs)` with an `NSPECR > 6` check: a 6-band molecule (CH3CN)
   overflows the band dimension in LBLRTM.
 - Several existing default profiles are `-99` placeholders (indices 3, 26-30, 34-39).
-- `xsMolNum(' ZZZZZZZZ ')` matches slot 12 (placeholder ALIAS entry).
 - External: the CCMI-2022 CESM2-WACCM `meanage` output on CEDA is constant at all
   levels (-4.08 yr in refD2 2020, -67.5 yr in refD1 2018), apparently an uncorrected
   clock-tracer offset; not used.
@@ -498,6 +507,7 @@ python3 genconst.py data ../../src/common/clblm_ConstParam.f90 data/newmap.json 
 python3 build_xs.py download data
 cd ../.. && git submodule update --init cross-sections && git rm clblm_data/spectroscopy/xs/FSCDXS
 python3 tools/xs_update/build_xs.py convert tools/xs_update/data clblm_data/spectroscopy/xs cross-sections --dv native
+python3 tools/xs_update/fix_old_xs.py clblm_data/spectroscopy/xs   # corrected copies of old files (5.1)
 # 10-12: default profiles (already applied)
 python3 tools/xs_update/gen_xsprof.py src/scene_tool/scene_ModelAtm.f90 src/common/clblm_ConstParam.f90   # one-shot
 python3 tools/xs_update/waccm_radicals.py WACCM_DIR src/scene_tool/scene_ModelAtm.f90 > waccm.json

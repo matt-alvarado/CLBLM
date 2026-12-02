@@ -33,8 +33,8 @@ HNO3        332.0000  984.0000 .00500000    6          N    xs/HNO3BT6xs/HNO3BT5
 HNO3       1073.0000 1413.0000 .00500000    6          N    xs/HNO3CT6xs/HNO3CT5xs/HNO3CT4xs/HNO3CT3xs/HNO3CT2xs/HNO3CT1    0
 HNO3       1625.0000 1795.0000 .00500000    6          N    xs/HNO3DT6xs/HNO3DT5xs/HNO3DT4xs/HNO3DT3xs/HNO3DT2xs/HNO3DT1    0
 NO2       15001.993042002.3020 .96457229    2          N    xs/NO2AT2 xs/NO2AT1                                             0
-PAN         560.0268 1399.9705 .09641300    3          N    xs/PANAT1 xs/PANAT2 xs/PANAT3                                   0
-PAN        1650.0443 1900.0219 .12047113    2          N    xs/PANBT1 xs/PANBT3                                             0
+PAN         560.0268 1399.9705 .09641300    3          N    hx/X016A01hx/X016A02hx/X016A03                                  0
+PAN        1650.0443 1900.0219 .12047113    2          N    hx/X016B01hx/X016B02                                            0
 ACET        700.0040  829.9945 .01506612    5          N    hx/X017A01hx/X017A02hx/X017A03hx/X017A04hx/X017A05              0
 ACET        830.0000 1950.0000 .00502190    5          N    hx/X017B01hx/X017B02hx/X017B03hx/X017B04hx/X017B05              0
 ACET       2615.0000 3300.0000 .00502203    6          N    hx/X017C01hx/X017C02hx/X017C03hx/X017C04hx/X017C05hx/X017C06    0
@@ -69,7 +69,7 @@ CHClFCF3    790.0890  920.0812 .00860875    1          N    xs/HCF5BT1          
 CHClFCF3   1035.0243 1430.0975 .00860913    1          N    xs/HCF5CT1                                                      0
 HCFC-225ca  695.0471  864.9765 .00860751    3          N    xs/HCF6AT3xs/HCF6AT2xs/HCF6AT1                                  0
 HCFC-225ca 1010.3205 1418.8143 .00860929    3          N    xs/HCF6BT3xs/HCF6BT2xs/HCF6BT1                                  0
-C2HCl2F3CF2 714.9767 1374.7774 .00860794    3          N    xs/HCF7AT3xs/HCF7AT2xs/HCF7AT1				                    0
+HCFC-225cb  714.9767 1374.7774 .00860794    3          N    hx/X030A01hx/X030A02hx/X030A03                                  0
 SO2       23995.000025001.0000 .50000000    4          N    hx/X031A01hx/X031A02hx/X031A03hx/X031A04                        0
 SO2       25001.000035999.0000 .50000000    6          N    hx/X031B01hx/X031B02hx/X031B03hx/X031B04hx/X031B05hx/X031B06    0
 SO2       35999.000043985.0000 .50000000    4          N    hx/X031C01hx/X031C02hx/X031C03hx/X031C04                        0
@@ -89,9 +89,9 @@ CH2F2       995.0000 1235.9000 .01506002    8          N    hx/X023D01hx/X023D02
 CH2F2      1235.9000 1335.0000 .00125551    7          N    hx/X023E01hx/X023E02hx/X023E03hx/X023E04hx/X023E05hx/X023E06hx/X023E07    0
 CH2F2      1385.0000 1475.0000 .01506528    8          N    hx/X023F01hx/X023F02hx/X023F03hx/X023F04hx/X023F05hx/X023F06hx/X023F07hx/X023F08    0
 HCHO      25919.627033299.4070 .24400000    3          N    xs/HCHOAT3xs/HCHOAT2xs/HCHOAT1				                    0
-CF3CH2CF3   350.0189 1499.8697 .12052943    1          N    xs/HFC7AT1							                            0
-CHF2CH2CF3  640.0200 1500.1000 .24105381    1          N    xs/HFC8AT1							                            0
-NF3         599.9945 6500.0125 .06026453    3          N    xs/NF3AT3 xs/NF3AT2 xs/NF3AT1                                   0
+CF3CH2CF3   350.0189 1499.8697 .12052943    1          N    hx/X036A01                                                      0
+CHF2CH2CF3  640.0200 1500.1000 .24105381    1          N    hx/X037A01                                                      0
+NF3         599.9945 6500.0125 .06026453    3          N    hx/X038A01hx/X038A02hx/X038A03                                  0
 SF6         560.0000  779.9665 .06026479    3          N    hx/X040A01hx/X040A02hx/X040A03                                  2
 SF6         780.0000 1100.0000 .00015694    7          N    hx/X040B01hx/X040B02hx/X040B03hx/X040B04hx/X040B05hx/X040B06hx/X040B07    2
 SF6        1100.0000 6499.9671 .06026480    3          N    hx/X040C01hx/X040C02hx/X040C03                                  2
@@ -101,8 +101,8 @@ C2F6        750.0000 1060.9651 .06026455    3          N    hx/X039C01hx/X039C02
 C2F6       1061.0002 1164.9972 .00301318   12          N    hx/X039D01hx/X039D02hx/X039D03hx/X039D04hx/X039D05hx/X039D06hx/X039D07hx/X039D08hx/X039D09hx/X039D10hx/X039D11hx/X039D12    0
 C2F6       1165.0000 1219.9613 .06026458    3          N    hx/X039E01hx/X039E02hx/X039E03                                  0
 C2F6       1220.0008 1284.9948 .00301317   12          N    hx/X039F01hx/X039F02hx/X039F03hx/X039F04hx/X039F05hx/X039F06hx/X039F07hx/X039F08hx/X039F09hx/X039F10hx/X039F11hx/X039F12    0
-FURAN       549.9772 6499.98640.06027336    3          N    xs/FURANT3xs/FURANT2xs/FURANT1                                  0
-ACETICACI   549.9768 7099.97750.06026480    2          N    xs/ACEACT2xs/ACEACT1                                            0
+FURAN       549.9772 6499.98640.06027336    3          N    hx/X041A01hx/X041A02hx/X041A03                                  0
+ACETICACI   549.9768 7099.97750.06026480    2          N    hx/X042A01hx/X042A02                                            0
 GLYCOLALD   569.9878 6500.05720.0602649     2          N    xs/GLYCOT2xs/GLYCOT1                                            0
 PROPENE     500.0000 1150.0000 .00026904    4          N    hx/X044A01hx/X044A02hx/X044A03hx/X044A04                        0
 PROPENE    1150.0000 1523.9974 .00188327    4          N    hx/X044B01hx/X044B02hx/X044B03hx/X044B04                        0

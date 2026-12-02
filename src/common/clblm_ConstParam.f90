@@ -1030,6 +1030,8 @@ CONTAINS !=================== MODULE CONTAINS ==========================
       integer :: ind,ia
 
       xsMolNum = -1
+      ! Placeholder ALIAS entries ('ZZZZZZ', ' ZZZZZZZZ ') are not molecule names
+      if (index(adjustl(xsMolName),'ZZZZZZ')==1) return
       do ia =1,4
          ind = molIndex( xsMolName, ALIAS(ia,:) )
          if (ind>0) then

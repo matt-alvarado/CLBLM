@@ -38,6 +38,7 @@ Not committed (large or re-downloadable): HITRAN `.xsc` files (`data/raw/`, made
 | `newnames.json` | ALIAS names chosen for the new molecules | input to `genconst.py` |
 | `genconst.py` | Generated the ALIAS/XSMASS tables in `src/common/clblm_ConstParam.f90` (already applied; one-shot) | `python3 genconst.py WORK clblm_ConstParam.f90 WORK/newmap.json newnames.json` |
 | `build_xs.py` | HITRAN API headers -> download -> convert to AER format + new FSCDXS | `HITRAN_API_KEY` env; `python3 build_xs.py headers WORK`, `download WORK`, `convert WORK clblm_data/spectroscopy/xs cross-sections --dv native` |
+| `fix_old_xs.py` | Corrected copies of old submodule files in `hx/` (Torr files without TORR flag: PAN, NF3, furan, acetic acid, HFC-236fa, HFC-245fa; HCFC-225cb name/columns) and FSCDXS repointing; run after `build_xs.py convert` | `python3 fix_old_xs.py ../../clblm_data/spectroscopy/xs` |
 | `gen_xsprof.py` | Inserted the default-profile DATA block (2020 long-lived species, -99 no-default entries) into `scene_ModelAtm.f90` (already applied; **one-shot**, do not re-run on the edited file) | `python3 gen_xsprof.py scene_ModelAtm.f90 clblm_ConstParam.f90` |
 | `waccm_radicals.py` | WACCM 2020 global-mean profiles for BrONO2, Cl2O2, OClO from CCMI-2022 CESM2-WACCM refD2 AmonZ | `python3 waccm_radicals.py WACCM_DIR scene_ModelAtm.f90 > waccm.json` |
 | `atom_vocs.py` | ATom-derived short-lived VOC profiles from the ORNL DAAC merges | `python3 atom_vocs.py ATOM_NC_DIR scene_ModelAtm.f90 > atom.json` |
