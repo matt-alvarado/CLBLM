@@ -39,6 +39,14 @@ MODULE Module_XSect
    ! Maximum number of temperature files per spectral region and maximum
    ! number of spectral regions per molecule (set in Module_ConstParam).
    integer ,parameter :: MaxNumTemp = MX_XS_TEMP
+
+   ! NFHDRF/NPHDRF (from NWDL in ODLAY) count header words of the default INTEGER
+   ! kind, while BUFIN_sgl/BUFOUT_sgl transfer 4-byte words. The original code used
+   ! a fixed factor 2, which is right only for 8-byte default integers (the Intel
+   ! build, -i8 -r8). With gfortran (4-byte integers, -fdefault-real-8) it doubled
+   ! every XS scratch-file header transfer and overran the /SCNHDR_xscnvn/ common
+   ! block (segfault in XSCNVN once XSBINF, i.e. XS pressure convolution, is used).
+   integer ,parameter :: I4PERINT = storage_size(0)/32
    integer ,parameter :: MaxNumSpec = MX_XS_SPEC
    TYPE :: CLBLM_FSCDXS
       integer       :: numXs                                  =0
@@ -61,6 +69,30 @@ MODULE Module_XSect
 
 
 CONTAINS !=====================Module Contians==========================
+
+
+!-----------------------------------------------------------------------
+! Close file FNAME if it is connected to a unit other than IU.
+!
+! The XS readers decide whether to OPEN a file with
+!    INQUIRE (FILE=f, OPENED=OP); IF (.NOT.OP) OPEN (IU, FILE=f, ...)
+! and then read from unit IU. If f is already connected to a *different*
+! unit (e.g. the second-temperature file of the previous layer on JFILE,
+! or a TMPX scratch file still open on IFILE from the previous layer),
+! the OPEN is skipped and IU is read while connected to another file.
+! With pressure-convolved (XSBINF) data this gives
+! "Format present for UNFORMATTED data transfer" or a segfault in
+! BUFIN_sgl. Calling this before the INQUIRE makes OP true only when f is
+! on IU. (Added with the 2026 HITRAN cross-section update.)
+!-----------------------------------------------------------------------
+   SUBROUTINE xsReleaseFile( fname, iu )
+      character(*) ,intent(in) :: fname
+      integer      ,intent(in) :: iu
+      logical :: op
+      integer :: n
+      INQUIRE (FILE=fname, OPENED=op, NUMBER=n)
+      IF (op .AND. n.NE.iu) CLOSE (n)
+   END SUBROUTINE
 
 
 
@@ -915,6 +947,7 @@ CONTAINS !=====================Module Contians==========================
             XSFIL1 = trim(ioFiles%scratchPath)//trim(XSTMP)//XSNUM
          ENDIF
 
+         CALL xsReleaseFile( trim(XSFIL1), IFILE )
          INQUIRE (FILE=trim(XSFIL1),OPENED=OP)
          INQUIRE (UNIT=IFILE,OPENED=OPCL)
          IF (.NOT.OP.AND.OPCL) CLOSE (IFILE)
@@ -937,6 +970,7 @@ CONTAINS !=====================Module Contians==========================
          IF (NXMODE.EQ.2) THEN
             XSFIL2 = trim(ioFiles%xsFilePath)//trim(XSFILE(NT2,NS,NI))  !yma XSFIL2 = XSFILE(NT2,NS,NI)
 
+            CALL xsReleaseFile( trim(XSFIL2), JFILE )
             INQUIRE (FILE=trim(XSFIL2),OPENED=OP)
             INQUIRE (UNIT=JFILE,OPENED=OPCL)
             IF (.NOT.OP.AND.OPCL) CLOSE (JFILE)
@@ -1026,10 +1060,10 @@ CONTAINS !=====================Module Contians==========================
             IF (ISFORM.GT.0) THEN
                READ (IFILE,915,END=30) HEADER,(RDX1(J),J=1,500) !(RDXX1(J),J=1,500)
             ELSE
-               CALL BUFIN_sgl (IFILE,IEOF,FILHDR(1),NFHDRF*2)
+               CALL BUFIN_sgl (IFILE,IEOF,FILHDR(1),NFHDRF*I4PERINT)
                IF (IEOF.LE.0) GO TO 30
                WRITE (HEADER,'(10A8)') XI1
-               CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*2)
+               CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*I4PERINT)
                IF (IEOF.LE.0) GO TO 30
                CALL BUFIN_sgl( IFILE,IEOF,RDX1(1),NLIMPX*2) !(IFILE,IEOF,RDXH1(1),NLIMPX)
             ENDIF
@@ -1059,10 +1093,10 @@ CONTAINS !=====================Module Contians==========================
                IF (ISFORM.GT.0) THEN
                   READ (JFILE,915,END=30) HEADER,(RDX2(J),J=1,500) !(RDXX2(J),J=1,500)
                ELSE
-                  CALL BUFIN_sgl (JFILE,JEOF,FILHDR(1),NFHDRF*2)
+                  CALL BUFIN_sgl (JFILE,JEOF,FILHDR(1),NFHDRF*I4PERINT)
                   IF (JEOF.LE.0) GO TO 30
                   WRITE (HEADER,'(10A8)') XI1
-                  CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*2)
+                  CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*I4PERINT)
                   IF (JEOF.LE.0) GO TO 30
                   CALL BUFIN_sgl( JFILE,JEOF,RDX2(1),NLIMPX*2) !(JFILE,JEOF,RDXH2(1),NLIMPX)
                ENDIF
@@ -1106,11 +1140,11 @@ CONTAINS !=====================Module Contians==========================
                   READ (IFILE,920,END=30) CI
                   IF (NXMODE.EQ.2) READ (JFILE,920,END=30) CI
                ELSE
-                  CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*2)
+                  CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*I4PERINT)
                   IF (IEOF.LE.0) GO TO 30
                   CALL BUFIN_sgl (IFILE,IEOF,DUM(1),1*2)
                   IF (NXMODE.EQ.2) THEN
-                     CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*2)
+                     CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*I4PERINT)
                      IF (JEOF.LE.0) GO TO 30
                      CALL BUFIN_sgl (JFILE,JEOF,DUM(1),1*2)
                   ENDIF
@@ -1128,11 +1162,11 @@ CONTAINS !=====================Module Contians==========================
             READ (IFILE,BFRM,END=30) (RDX1(J),J=1,NMAX) !(RDXX1(J),J=1,NMAX)
             IF (NXMODE.EQ.2) READ (JFILE,BFRM,END=30) (RDX2(J),J=1,NMAX) !(RDXX2(J),J=1,NMAX)
          ELSE
-            CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*2)
+            CALL BUFIN_sgl (IFILE,IEOF,PNLHDR(1),NPHDRF*I4PERINT)
             IF (IEOF.LE.0) GO TO 30
             CALL BUFIN_sgl( IFILE,IEOF,RDX1(1),NLIMPX*2) !(IFILE,IEOF,RDXA1(1),NLIMPX)
             IF (NXMODE.EQ.2) THEN
-               CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*2)
+               CALL BUFIN_sgl (JFILE,JEOF,PNLHDR(1),NPHDRF*I4PERINT)
                IF (JEOF.LE.0) GO TO 30
                CALL BUFIN_sgl( JFILE,JEOF,RDX2(1),NLIMPX*2) !(JFILE,JEOF,RDXA2(1),NLIMPX)
             ENDIF
@@ -1418,15 +1452,16 @@ CONTAINS !=====================Module Contians==========================
 !     OPEN FILE AND SET FILHDR
 
       tmpxbinFile = trim(ioFiles%scratchPath)//'TMPXBIN'
+      CALL xsReleaseFile( trim(tmpxbinFile), IFILEO )
       INQUIRE (FILE=trim(tmpxbinFile),OPENED=OP)
       INQUIRE (UNIT=IFILEO,OPENED=OPCL)
       IF (.NOT.OP) THEN
          IF (OPCL) CLOSE (IFILEO)
          OPEN (IFILEO,FILE=trim(tmpxbinFile),STATUS='UNKNOWN',FORM='UNFORMATTED')
          REWIND IFILEO
-         CALL BUFOUT_sgl (IFILEO,FILHDS(1),NFHDRF*2)
+         CALL BUFOUT_sgl (IFILEO,FILHDS(1),NFHDRF*I4PERINT)
          REWIND IFILEO
-         CALL BUFIN_sgl (IFILEO,IEOF,FILHDR(1),NFHDRF*2)
+         CALL BUFIN_sgl (IFILEO,IEOF,FILHDR(1),NFHDRF*I4PERINT)
          READ (HEADT1(NI),'(10A8)') XI1
       ENDIF
       REWIND IFILEO
@@ -1474,14 +1509,14 @@ CONTAINS !=====================Module Contians==========================
             XSCID = -99
             ISCHDR = 0
             IEMIT = 0
-            CALL BUFOUT_sgl (IFILEO,FILHDR(1),NFHDRF*2)
+            CALL BUFOUT_sgl (IFILEO,FILHDR(1),NFHDRF*I4PERINT)
          ENDIF
 
          IF (IOTPAN.EQ.5.OR.NP.EQ.NPAN) THEN
             IOTPAN = 1
             DVPX = DVFX(NS,NI)
             NLIMPX = LPMAX
-            CALL BUFOUT_sgl (IFILEO,PNLHDR(1),NPHDRF*2)
+            CALL BUFOUT_sgl (IFILEO,PNLHDR(1),NPHDRF*I4PERINT)
             CALL BUFOUT_sgl (IFILEO,RBX(1),NLIMPX*2)
             LPMAX = 0
             V1PX = V2PX+DVFX(NS,NI)
@@ -1507,6 +1542,7 @@ CONTAINS !=====================Module Contians==========================
       WRITE (XSNUM,'(I1,I3.3)') NS,NI
       XSFIL = trim(ioFiles%scratchPath)//trim(XSTMP)//XSNUM
 
+      CALL xsReleaseFile( trim(XSFIL), JFILEO )
       INQUIRE (FILE=trim(XSFIL),OPENED=OP)
       INQUIRE (UNIT=JFILEO,OPENED=OPCL)
       IF (.NOT.OP.AND.OPCL) CLOSE (JFILEO)
@@ -1636,7 +1672,7 @@ CONTAINS !=====================Module Contians==========================
       SUMR(4) = DVOSAV
 
       REWIND IUNIT
-      CALL BUFIN_sgl (IUNIT,IEOF,FILHDR(1),NFHDRF*2)
+      CALL BUFIN_sgl (IUNIT,IEOF,FILHDR(1),NFHDRF*I4PERINT)
       IF (IEOF.EQ.0) GO TO 50
 
       DVSAV = DV
@@ -1658,7 +1694,7 @@ CONTAINS !=====================Module Contians==========================
       V2C = V2
       XHWHM = HWHM
       IEMIT = 0
-      CALL BUFOUT_sgl (JUNIT,FILHDR(1),NFHDRF*2)
+      CALL BUFOUT_sgl (JUNIT,FILHDR(1),NFHDRF*I4PERINT)
       NBOUND = (2.*HWF)*SAMPLE+0.01
 
 !     BOUND AT THIS POINT IS THE WAVENUMBER VALUE
@@ -1799,7 +1835,7 @@ CONTAINS !=====================Module Contians==========================
 !     V1P IS FIRST FREQ OF PANEL
 !     V2P IS LAST  FREQ OF PANEL
 !
-      CALL BUFOUT_sgl (JFILE,PNLHDR(1),NPHDRF*2)
+      CALL BUFOUT_sgl (JFILE,PNLHDR(1),NPHDRF*I4PERINT)
       CALL BUFOUT_sgl (JFILE,R1(NLO),NLIM*2)
 
       VFT = VFT+ REAL(NLIMF-1)*DV
@@ -1936,7 +1972,7 @@ CONTAINS !=====================Module Contians==========================
          IF (JTREM.EQ.2) IDUM2 = 1
       ENDIF
 
-   10 CALL BUFIN_sgl (IFILE,IEOFSC,PNLHDR(1),NPHDRF*2)
+   10 CALL BUFIN_sgl (IFILE,IEOFSC,PNLHDR(1),NPHDRF*I4PERINT)
          IF (IEOFSC.LE.0) GO TO 50
 !------------->>>yma 160613
          VMIN = cmVMIN

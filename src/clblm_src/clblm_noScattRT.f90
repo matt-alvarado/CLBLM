@@ -1315,6 +1315,9 @@ CONTAINS !======================  MODULE CONTAINS ======================
       endif
 
       !Check consistency of input for flux calc.  NOUT is number of output groups.
+      !NOUT was left undefined when flux_flag is false, but the flux arrays below are
+      !allocated with it regardless (random huge allocations). Default to 0.
+      NOUT = 0
       if (flux_flag .eqv. .true.) then
          OUT = (V2 - V1)/(DV_flux)
          NOUT = INT (OUT + EPS)
