@@ -1,0 +1,667 @@
+{
+ "133": {
+  "index": 45,
+  "alias1": "OCLO",
+  "alias2": "CLO2",
+  "mass": 67.44800000000001,
+  "name": "Chlorine dioxide"
+ },
+ "132": {
+  "index": 46,
+  "alias1": "NO3",
+  "alias2": "",
+  "mass": 62.004,
+  "name": "Nitrate radical"
+ },
+ "695": {
+  "index": 47,
+  "alias1": "DIOXOLANE",
+  "alias2": "C3H6O2",
+  "mass": 74.07900000000001,
+  "name": "1,3-Dioxolane"
+ },
+ "355": {
+  "index": 48,
+  "alias1": "3MEOPHENOL",
+  "alias2": "",
+  "mass": 124.139,
+  "name": "3-Methoxyphenol"
+ },
+ "685": {
+  "index": 49,
+  "alias1": "4MEOPHENOL",
+  "alias2": "",
+  "mass": 124.139,
+  "name": "4-Methoxyphenol"
+ },
+ "139": {
+  "index": 50,
+  "alias1": "ACETALD",
+  "alias2": "CH3CHO",
+  "mass": 44.053,
+  "name": "Acetaldehyde"
+ },
+ "531": {
+  "index": 51,
+  "alias1": "BUTYLACET",
+  "alias2": "",
+  "mass": 116.16,
+  "name": "Butyl acetate"
+ },
+ "369": {
+  "index": 52,
+  "alias1": "ETHANOL",
+  "alias2": "C2H5OH",
+  "mass": 46.069,
+  "name": "Ethanol"
+ },
+ "376": {
+  "index": 53,
+  "alias1": "GUAIACOL",
+  "alias2": "",
+  "mass": 124.139,
+  "name": "Guaiacol"
+ },
+ "39": {
+  "index": 54,
+  "alias1": "METHANOL",
+  "alias2": "",
+  "mass": 32.042,
+  "name": "Methanol"
+ },
+ "346": {
+  "index": 55,
+  "alias1": "SYRINGOL",
+  "alias2": "",
+  "mass": 154.165,
+  "name": "Syringol"
+ },
+ "140": {
+  "index": 56,
+  "alias1": "BRONO2",
+  "alias2": "",
+  "mass": 141.908,
+  "name": "Bromine Nitrate"
+ },
+ "364": {
+  "index": 57,
+  "alias1": "CHCL3",
+  "alias2": "CHLOROFORM",
+  "mass": 119.36900000000001,
+  "name": "Chloroform"
+ },
+ "194": {
+  "index": 58,
+  "alias1": "CFC-113a",
+  "alias2": "CCL3CF3",
+  "mass": 187.366,
+  "name": "CFC-113a"
+ },
+ "195": {
+  "index": 59,
+  "alias1": "CFC-114a",
+  "alias2": "CCL2FCF3",
+  "mass": 170.91400000000002,
+  "name": "CFC-114a"
+ },
+ "213": {
+  "index": 60,
+  "alias1": "E-C10F18",
+  "alias2": "",
+  "mass": 462.07399999999996,
+  "name": "E-C10F18"
+ },
+ "401": {
+  "index": 61,
+  "alias1": "PFC-218",
+  "alias2": "C3F8",
+  "mass": 188.017,
+  "name": "PFC-218"
+ },
+ "402": {
+  "index": 62,
+  "alias1": "PFC-31-10",
+  "alias2": "C4F10",
+  "mass": 238.024,
+  "name": "PFC-31-10"
+ },
+ "403": {
+  "index": 63,
+  "alias1": "PFC-318",
+  "alias2": "C-C4F8",
+  "mass": 200.02800000000002,
+  "name": "PFC-318"
+ },
+ "404": {
+  "index": 64,
+  "alias1": "PFC-41-12",
+  "alias2": "C5F12",
+  "mass": 288.031,
+  "name": "PFC-41-12"
+ },
+ "317": {
+  "index": 65,
+  "alias1": "PFC-51-14",
+  "alias2": "C6F14",
+  "mass": 338.038,
+  "name": "PFC-51-14"
+ },
+ "691": {
+  "index": 66,
+  "alias1": "PFC-61-16",
+  "alias2": "C7F16",
+  "mass": 388.045,
+  "name": "PFC-61-16"
+ },
+ "318": {
+  "index": 67,
+  "alias1": "PFC-71-18",
+  "alias2": "C8F18",
+  "mass": 438.052,
+  "name": "PFC-71-18"
+ },
+ "688": {
+  "index": 68,
+  "alias1": "PFMP2ENE",
+  "alias2": "",
+  "mass": 300.04200000000003,
+  "name": "Perfluoro-2-methyl-2-pentene"
+ },
+ "339": {
+  "index": 69,
+  "alias1": "PFDECALIN",
+  "alias2": "",
+  "mass": 462.07399999999996,
+  "name": "Perfluorodecalin (cis)"
+ },
+ "690": {
+  "index": 70,
+  "alias1": "PFISOHEXAN",
+  "alias2": "I-C6F14",
+  "mass": 338.038,
+  "name": "Perfluoroisohexane"
+ },
+ "321": {
+  "index": 71,
+  "alias1": "PFTBA",
+  "alias2": "",
+  "mass": 671.085,
+  "name": "Perfluorotributylamine"
+ },
+ "169": {
+  "index": 72,
+  "alias1": "PFPROPMEOH",
+  "alias2": "",
+  "mass": 150.04600000000002,
+  "name": "(Perfluoropropyl)methanol"
+ },
+ "698": {
+  "index": 73,
+  "alias1": "CF3OCF2CF3",
+  "alias2": "PFC-E-216",
+  "mass": 204.01600000000002,
+  "name": "1,1,1,2,2-pentafluoro-2-(trifluoromethoxy)ethane"
+ },
+ "150": {
+  "index": 74,
+  "alias1": "HFIP",
+  "alias2": "",
+  "mass": 168.036,
+  "name": "1,1,1,3,3,3-Hexafluoropropan-2-ol"
+ },
+ "687": {
+  "index": 75,
+  "alias1": "TFEAE",
+  "alias2": "",
+  "mass": 158.094,
+  "name": "1,1,2,2-Tetrafluoroethyl allyl ether"
+ },
+ "363": {
+  "index": 76,
+  "alias1": "PFPROPANOL",
+  "alias2": "",
+  "mass": 150.04600000000002,
+  "name": "1,1-Dihydroperfluoropropanol"
+ },
+ "163": {
+  "index": 77,
+  "alias1": "HFE-7000ET",
+  "alias2": "",
+  "mass": 196.09,
+  "name": "1-Ethoxy-1,1,2,3,3,3-hexafluoropropane"
+ },
+ "171": {
+  "index": 78,
+  "alias1": "HFBUTANOL",
+  "alias2": "",
+  "mass": 182.063,
+  "name": "1-\u200bButanol, 2,\u200b2,\u200b3,\u200b4,\u200b4,\u200b4-\u200bhexafluoro-"
+ },
+ "170": {
+  "index": 79,
+  "alias1": "TFPROPANOL",
+  "alias2": "",
+  "mass": 132.056,
+  "name": "1-\u200bPropanol, 2,\u200b2,\u200b3,\u200b3-\u200btetrafluoro-"
+ },
+ "344": {
+  "index": 80,
+  "alias1": "CF3CH2OH",
+  "alias2": "TFE",
+  "mass": 100.039,
+  "name": "2,2,2-Trifluoroethanol"
+ },
+ "172": {
+  "index": 81,
+  "alias1": "CHF2CH2OH",
+  "alias2": "DFE",
+  "mass": 82.049,
+  "name": "2,2-Difluoroethanol"
+ },
+ "348": {
+  "index": 82,
+  "alias1": "CH2FCH2OH",
+  "alias2": "MFE",
+  "mass": 64.059,
+  "name": "2-Fluoroethanol"
+ },
+ "176": {
+  "index": 83,
+  "alias1": "CF3CH2CHO",
+  "alias2": "TFPROPANAL",
+  "mass": 112.05,
+  "name": "3,3,3-Trifluoro-propanal"
+ },
+ "193": {
+  "index": 84,
+  "alias1": "TFPROPAN1O",
+  "alias2": "",
+  "mass": 114.066,
+  "name": "3,3,3-Trifluoropropan-1-ol"
+ },
+ "184": {
+  "index": 85,
+  "alias1": "ALLYLTFA",
+  "alias2": "",
+  "mass": 154.087,
+  "name": "Allyl 2,2,2-trifluoroacetate"
+ },
+ "222": {
+  "index": 86,
+  "alias1": "FE-E1",
+  "alias2": "",
+  "mass": 286.04,
+  "name": "Fluoroether E-1"
+ },
+ "231": {
+  "index": 87,
+  "alias1": "HCFE235da2",
+  "alias2": "",
+  "mass": 184.488,
+  "name": "HCFE-235da2"
+ },
+ "253": {
+  "index": 88,
+  "alias1": "HFE-216",
+  "alias2": "",
+  "mass": 166.02,
+  "name": "HFE-216"
+ },
+ "254": {
+  "index": 89,
+  "alias1": "HFE-227ea",
+  "alias2": "",
+  "mass": 186.026,
+  "name": "HFE-227ea"
+ },
+ "154": {
+  "index": 90,
+  "alias1": "HFE-236ea1",
+  "alias2": "",
+  "mass": 168.036,
+  "name": "HFE-236ea1"
+ },
+ "255": {
+  "index": 91,
+  "alias1": "HFE-236ea2",
+  "alias2": "",
+  "mass": 168.036,
+  "name": "HFE-236ea2"
+ },
+ "257": {
+  "index": 92,
+  "alias1": "HFE-263fb2",
+  "alias2": "",
+  "mass": 114.066,
+  "name": "HFE-263fb2"
+ },
+ "258": {
+  "index": 93,
+  "alias1": "HFE-263m1",
+  "alias2": "",
+  "mass": 114.066,
+  "name": "HFE-263m1"
+ },
+ "272": {
+  "index": 94,
+  "alias1": "HFE338pcc1",
+  "alias2": "",
+  "mass": 234.042,
+  "name": "HFE-338pcc13"
+ },
+ "261": {
+  "index": 95,
+  "alias1": "HFE347mcc3",
+  "alias2": "",
+  "mass": 200.05300000000003,
+  "name": "HFE-347mcc3"
+ },
+ "692": {
+  "index": 96,
+  "alias1": "HFE347pcf2",
+  "alias2": "",
+  "mass": 200.05300000000003,
+  "name": "HFE-347pcf2"
+ },
+ "686": {
+  "index": 97,
+  "alias1": "HFE356mec3",
+  "alias2": "",
+  "mass": 182.063,
+  "name": "HFE-356mec3"
+ },
+ "264": {
+  "index": 98,
+  "alias1": "HFE356mmz1",
+  "alias2": "",
+  "mass": 182.063,
+  "name": "HFE-356mmz1"
+ },
+ "265": {
+  "index": 99,
+  "alias1": "HFE365mcf3",
+  "alias2": "",
+  "mass": 164.073,
+  "name": "HFE-365mcf3"
+ },
+ "153": {
+  "index": 100,
+  "alias1": "HFE-374pcf",
+  "alias2": "",
+  "mass": 146.083,
+  "name": "HFE-374pcf"
+ },
+ "266": {
+  "index": 101,
+  "alias1": "HFE-7100",
+  "alias2": "",
+  "mass": 250.06,
+  "name": "HFE-7100"
+ },
+ "267": {
+  "index": 102,
+  "alias1": "HFE-7200",
+  "alias2": "",
+  "mass": 264.087,
+  "name": "HFE-7200"
+ },
+ "268": {
+  "index": 103,
+  "alias1": "HFE-7300",
+  "alias2": "",
+  "mass": 350.074,
+  "name": "HFE-7300"
+ },
+ "269": {
+  "index": 104,
+  "alias1": "HFE-7500",
+  "alias2": "",
+  "mass": 414.108,
+  "name": "HFE-7500"
+ },
+ "273": {
+  "index": 105,
+  "alias1": "HG-10",
+  "alias2": "",
+  "mass": 184.035,
+  "name": "HG-10"
+ },
+ "313": {
+  "index": 106,
+  "alias1": "PFMP3ONE",
+  "alias2": "",
+  "mass": 316.041,
+  "name": "Perfluoro-2-methyl-3-pentanone"
+ },
+ "168": {
+  "index": 107,
+  "alias1": "CF3CHO",
+  "alias2": "TFACETALD",
+  "mass": 98.023,
+  "name": "Trifluoroacetaldehyde"
+ },
+ "337": {
+  "index": 108,
+  "alias1": "VINYLTFA",
+  "alias2": "",
+  "mass": 140.06,
+  "name": "Vinyl 2,2,2-trifluoroacetate"
+ },
+ "700": {
+  "index": 109,
+  "alias1": "T2BUTENE",
+  "alias2": "",
+  "mass": 56.108,
+  "name": "2-Butene (trans)"
+ },
+ "129": {
+  "index": 110,
+  "alias1": "BENZENE",
+  "alias2": "C6H6",
+  "mass": 78.114,
+  "name": "Benzene"
+ },
+ "395": {
+  "index": 111,
+  "alias1": "BUTANE",
+  "alias2": "C4H10",
+  "mass": 58.123999999999995,
+  "name": "Butane"
+ },
+ "551": {
+  "index": 112,
+  "alias1": "CYCHEXANE",
+  "alias2": "C6H12",
+  "mass": 84.162,
+  "name": "Cyclohexane"
+ },
+ "558": {
+  "index": 113,
+  "alias1": "CYCPENTANE",
+  "alias2": "C5H10",
+  "mass": 70.13499999999999,
+  "name": "Cyclopentane"
+ },
+ "27": {
+  "index": 114,
+  "alias1": "ETHANE",
+  "alias2": "",
+  "mass": 30.07,
+  "name": "Ethane"
+ },
+ "278": {
+  "index": 115,
+  "alias1": "ISOBUTANE",
+  "alias2": "",
+  "mass": 58.123999999999995,
+  "name": "Isobutane"
+ },
+ "417": {
+  "index": 116,
+  "alias1": "NEOPENTANE",
+  "alias2": "",
+  "mass": 72.151,
+  "name": "Neopentane"
+ },
+ "312": {
+  "index": 117,
+  "alias1": "PENTANE",
+  "alias2": "C5H12",
+  "mass": 72.151,
+  "name": "Pentane"
+ },
+ "137": {
+  "index": 118,
+  "alias1": "PROPANE",
+  "alias2": "C3H8",
+  "mass": 44.097,
+  "name": "Propane"
+ },
+ "131": {
+  "index": 119,
+  "alias1": "TOLUENE",
+  "alias2": "C7H8",
+  "mass": 92.14099999999999,
+  "name": "Toluene"
+ },
+ "135": {
+  "index": 120,
+  "alias1": "M-XYLENE",
+  "alias2": "",
+  "mass": 106.16799999999999,
+  "name": "m-Xylene"
+ },
+ "134": {
+  "index": 121,
+  "alias1": "O-XYLENE",
+  "alias2": "",
+  "mass": 106.16799999999999,
+  "name": "o-Xylene"
+ },
+ "136": {
+  "index": 122,
+  "alias1": "P-XYLENE",
+  "alias2": "",
+  "mass": 106.16799999999999,
+  "name": "p-Xylene"
+ },
+ "708": {
+  "index": 123,
+  "alias1": "HCFO1233yd",
+  "alias2": "",
+  "mass": 130.493,
+  "name": "(Z)-HCFO\u20131233yd"
+ },
+ "342": {
+  "index": 124,
+  "alias1": "DCE12",
+  "alias2": "CH2CLCH2CL",
+  "mass": 98.95400000000001,
+  "name": "1,2-Dichloroethane"
+ },
+ "408": {
+  "index": 125,
+  "alias1": "HCFC-133a",
+  "alias2": "CH2CLCF3",
+  "mass": 118.482,
+  "name": "HCFC-133a"
+ },
+ "710": {
+  "index": 126,
+  "alias1": "HFO1438ezy",
+  "alias2": "",
+  "mass": 214.055,
+  "name": "(E)-HFO-1438ezy"
+ },
+ "707": {
+  "index": 127,
+  "alias1": "HFO153-10",
+  "alias2": "",
+  "mass": 264.062,
+  "name": "(E)-HFO-153-10mczz"
+ },
+ "689": {
+  "index": 128,
+  "alias1": "1H-PFHEXAN",
+  "alias2": "",
+  "mass": 320.048,
+  "name": "1H-Perfluorohexane"
+ },
+ "122": {
+  "index": 129,
+  "alias1": "HFC-134",
+  "alias2": "CHF2CHF2",
+  "mass": 102.03,
+  "name": "HFC-134"
+ },
+ "693": {
+  "index": 130,
+  "alias1": "HFC-236ea",
+  "alias2": "",
+  "mass": 152.037,
+  "name": "HFC-236ea"
+ },
+ "694": {
+  "index": 131,
+  "alias1": "HFC-245ca",
+  "alias2": "",
+  "mass": 134.047,
+  "name": "HFC-245ca"
+ },
+ "250": {
+  "index": 132,
+  "alias1": "HFC4310mee",
+  "alias2": "",
+  "mass": 252.05100000000002,
+  "name": "HFC-43-10-mee"
+ },
+ "682": {
+  "index": 133,
+  "alias1": "CYANOPROPY",
+  "alias2": "",
+  "mass": 65.075,
+  "name": "Cyanopropyne"
+ },
+ "681": {
+  "index": 134,
+  "alias1": "IBUTYRONIT",
+  "alias2": "",
+  "mass": 69.107,
+  "name": "Isobutyronitrile"
+ },
+ "683": {
+  "index": 135,
+  "alias1": "4NGUAIACOL",
+  "alias2": "",
+  "mass": 169.136,
+  "name": "4-Nitroguaiacol"
+ },
+ "684": {
+  "index": 136,
+  "alias1": "5NGUAIACOL",
+  "alias2": "",
+  "mass": 169.136,
+  "name": "5-Nitroguaiacol"
+ },
+ "141": {
+  "index": 137,
+  "alias1": "CLOOCL",
+  "alias2": "CL2O2",
+  "mass": 102.89800000000001,
+  "name": "Chlorine Peroxide"
+ },
+ "709": {
+  "index": 138,
+  "alias1": "MTFA",
+  "alias2": "",
+  "mass": 128.049,
+  "name": "Methyl trifluoroacetate"
+ },
+ "209": {
+  "index": 139,
+  "alias1": "DMS",
+  "alias2": "CH3SCH3",
+  "mass": 62.13,
+  "name": "Dimethyl sulfide"
+ }
+}

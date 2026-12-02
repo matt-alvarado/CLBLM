@@ -1,0 +1,329 @@
+# Cross-section (XS) update from HITRAN — working log
+
+Branch: `claude/hitran-cross-sections-lblrtm-2ofeva` (CLBLM only; LBLRTM and the
+`cross-sections` repository are not changed). Started 2026-12-02. This file is a
+running record of sources, choices, bugs found and open items; update it with every
+change on the branch.
+
+## 1. Scope
+
+| Group | Meaning | Count |
+|---|---|---|
+| A | Molecules already in LBLRTM/CLBLM for which HITRAN has newer, lower-pressure or more-temperature data | 22 updated (of 44 checked) |
+| B | Molecules new to CLBLM for which HITRAN has sub-atmospheric (< 700 Torr) data, plus OClO and NO3 | 95 new XS molecules |
+| C | Molecules with only near-atmospheric (>= 700 Torr) data (484 HITRAN entries) | not added |
+
+Full inventory of HITRAN cross sections vs. LBLRTM (minimum pressure, temperatures at
+minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_inventory.md`.
+
+## 2. Sources
+
+### Cross sections
+- HITRANonline cross-section database, https://hitran.org/xsc/ (metadata pulled
+  2026-12-02 via the public `/xsc/get-meta` endpoint: 619 molecules, 3278 data sets;
+  per-data-set literature references from the same endpoint).
+- Data files are served at `https://hitran.org/data/xsec/<filename>`; the file names
+  are only available through the HITRAN API (`/api/v2/<key>/cross-sections`), which
+  needs the user's HITRAN API key (`HITRAN_API_KEY` environment variable).
+- Existing AER/LBLRTM files (`cross-sections/xs`, `FSCDXS`) for molecules not updated
+  and for the ClONO2 1320-1680 cm-1 piece (see 4.4).
+
+### Default (standard) profiles, reference year 2020
+- AGAGE 12-box model public release 20260814 (Western et al., ESSD 17, 6557-6582,
+  2025; Prinn et al., ESSD 10, 985-1018, 2018), https://doi.org/10.5281/zenodo.21924959,
+  CC-BY-4.0. 2020 global annual mean mole fractions.
+- WMO/UNEP Scientific Assessment of Ozone Depletion 2022: Chapter 1 Table 1-1 (2020
+  mole fractions) and Annex Table A-5 (abundances, footnote A2 = 2020, A3 = 2016).
+- Droste et al., ACP 20, 4787-4807, 2020 (Cape Grim PFC records to end-2017 with
+  2010-2017 growth).
+- Ivy et al., ACP 12, 7635-7645, 2012, and companion atmospheric-history paper
+  (2011 global means of heavy PFCs).
+- Existing CLBLM `AMOLX` profiles (columns 5, 6, 11, 20) used as vertical-shape
+  templates.
+
+## 3. Code changes (CLBLM)
+
+| Commit | Change |
+|---|---|
+| `0b7bd31` | `MX_XS` 50 -> 150; 95 new ALIAS/XSMASS entries (indices 45-139); new `MX_XS_TEMP=12`, `MX_XS_SPEC=6`; hard-coded `(6,5,MX_XS)`/`(5,MX_XS)` arrays sized from them; FSCDXS reader accepts > 6 temperature files; temp-file suffix `I1,I3.3` |
+| `b9113a9` | `AMOLX` has `MX_XS` columns; 2020 default profiles for 14 long-lived species; -99 = no default; `checkStdXsProfile` stops the scene writer if a default is requested for a molecule without one |
+| `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
+
+### FSCDXS format extension
+Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
+`max(6,NTEMP)` ten-character slots from column 61; the line/XS preference flag (`I5`)
+follows the last slot (columns 121-125 when `NTEMP <= 6`, so all existing lines read
+as before). LBLRTM cannot read lines with `NTEMP > 6`; LBLRTM is pinned to the old
+`cross-sections` commit and is not affected.
+
+### Files and locations
+- New XS files: `clblm_data/spectroscopy/xs/hx/XnnnBmm` (`nnn` = CLBLM ALIAS index,
+  `B` = band letter A-F, `mm` = temperature index in ascending T). Names fit the
+  10-character `XSFILE` limit (`hx/X005A01`).
+- `clblm_data/spectroscopy/xs/FSCDXS` becomes a real file (was a symlink to the
+  submodule); `xs/` stays a symlink to `cross-sections/xs` for unchanged molecules.
+- Header of new files: AER format 91 (`A10,2F10.4,I10,3G10.3,3A10`), pressure in Torr
+  with `SOURCE(3)='      TORR'`, data `10E10.3`. All temperature files of a band share
+  one wavenumber grid (required by `XSECTM`).
+
+## 4. Choices
+
+### 4.1 Selection of HITRAN data sets (`tools/xs_update/plan2.py` -> `plan.json`)
+1. All IR+UV data sets of a molecule; UV only for BrO, OClO, NO3, NO2, SO2, HCHO (their
+   IR is handled by line parameters). O3 and N2O excluded (line + continuum molecules).
+2. Data sets with T > 400 K dropped (combustion data).
+3. Data are grouped into *series* by HITRAN reference id and spectral range; HITRAN
+   series split over several reference ids (identical ranges, pressures within 2x) are
+   merged (e.g. PAN 250/273 K + 295 K).
+4. Within a series: temperatures within 2 K are clustered; one pressure tier is chosen
+   (lowest of <=1, <=15, <=60, <=250 Torr whose T span is within 30 K of the series
+   span) to avoid alternating pressures; clusters outside that tier's T range are kept
+   with their lowest pressure (e.g. HCFC-22 7.5 Torr at 191-270 K plus 294.5 K at
+   351 Torr).
+5. Between series covering the same wavenumbers: eligible = T span (inside 180-310 K)
+   within 50 K and >= 60% of the best; single-temperature series only beat
+   multi-temperature data at >= 10x lower pressure; then lowest pressure class, wider
+   range, lower median pressure. Rationale: LBLRTM/CLBLM use the lowest pressure data
+   possible and broaden with the pseudo-Voigt scanning function, but need T coverage.
+6. Remaining gaps are filled by the widest multi-temperature series (usually PNNL,
+   760 Torr N2, 278/298/323 K); pieces < 50 cm-1 dropped; at most 6 bands per molecule.
+7. Group A molecules where HITRAN's best data equal what CLBLM already uses are left
+   untouched: CFC-13, CFC-114, CFC-115, HCFC-21, HCFC-123, HCFC-124, HCFC-225ca,
+   HCFC-225cb, HFC-125, HFC-143a, HFC-152a, HFC-236fa, HFC-245fa, HCHO, NO2, PAN,
+   glycolaldehyde, acetic acid, furan, NF3.
+8. Group A updated: acetone, CCl4, CFC-11, CFC-12, CFC-113, C2F6, CF4, isoprene,
+   propene, HCFC-141b, HCFC-142b, HCFC-22, HFC-134a, HFC-23, HFC-32, CH3CN, ClONO2,
+   N2O5, HNO4, SO2 (UV), SF6, BrO (see 5.1).
+
+### 4.2 Sampling and storage
+- Native HITRAN sampling kept (user choice; ~2.0 GB). Each band is linearly
+  interpolated onto one common grid (finest native spacing of its files).
+- Plain git (no LFS); branch kept local (not pushed) by user choice.
+
+### 4.3 Names
+- New ALIAS names <= 10 characters (`tools/xs_update/newnames.json`); none clash with
+  line-molecule names. Ethane and methanol are `ETHANE`/`METHANOL` (not `C2H6`/`CH3OH`)
+  so they are not merged with the line molecules; do not include both line and XS
+  amounts for the same gas in overlapping regions.
+- Molecular masses computed from HITRAN formulae (`molmass.py`).
+
+### 4.4 FSCDXS line/XS flags
+CF4, SF6, ClONO2: 2 (XS preferred), as before. CH3CN: 1 (lines preferred) on the band
+overlapping the old flag-1 band (867-1158 cm-1), else 0. All new molecules: 0.
+ClONO2 1320-1680 cm-1 is kept from the old 33-40 Torr files (re-gridded), because
+HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
+
+### 4.5 Default profiles (`gen_xsprof.py`)
+- Reference year 2020; one profile per molecule on the 50-level AFGL grid (ppmv),
+  used whenever the standard XS profile is selected.
+- Long-lived halogenated species: 2020 global surface mean x normalized shape of an
+  existing profile with comparable lifetime (CFC-11, CFC-12, CF4, or the generic
+  HFC/HCFC shape). Values and sources are in the table in section 6 and in comments
+  in `scene_ModelAtm.f90`. Estimates: n-C4F10, n-C5F12, i-C6F14, n-C7F16 extrapolated
+  from end-2017 (Droste et al.); n-C8F18 is the 2011 value (Ivy et al.).
+- Laboratory/source-only species (no background abundance), biomass-burning tracers
+  and Titan nitriles: no default (-99), user must supply a profile (user decision).
+- HFC-134 (CHF2CHF2): no atmospheric measurements found (only HFC-134a) -> no default.
+- HFC-32 and HFC-23 rescaled to 2020: 24.9 ppt (AGAGE; WMO 2022 gives 23.2 ppt) and
+  33.7 ppt.
+
+## 5. Bugs and issues found
+
+### 5.1 Fixed on this branch
+- **BrO double counting**: old FSCDXS lists the 228 K and 298 K files as two
+  overlapping bands, so both are added. Now one band with two temperatures.
+- **CLBLM `NumXSectMol=39` < 44 ALIAS entries**: selecting the standard profile for
+  SF6, furan, acetic acid, glycolaldehyde or propene (indices 40-44) indexed past the
+  end of `AMOLX`. Now `MX_XS` columns; these five have no default (-99, also none in
+  LBLRTM) and stop with a message.
+- **Hard-coded array sizes**: `XSTEMP/PDX/XSMAX(6,5,MX_XS)`, `NFILEX/V1FX/...(5,MX_XS)`
+  while the reader allowed 6 bands (CH3CN has 6). Now sized from `MX_XS_TEMP/SPEC`.
+- **Temp-file names** `TMPX` + `(I1,I2.2)` overflow for > 99 selected XS molecules;
+  now `(I1,I3.3)`.
+- **HFC-32 / HFC-23 defaults** were ~2008-2010 levels (3.85 and 21.4 ppt); rescaled.
+
+### 5.2 Not fixed (pre-existing)
+- Several older HITRAN-derived files (e.g. propene `C3H6*`, isoprene, HFC-23 PNNL)
+  give pressure in Torr without the `TORR` flag in `SOURCE(3)`, so CLBLM/LBLRTM read
+  it as mb. Affects only the broadening reference pressure.
+- LBLRTM `XSFILE(6,5,mx_xs)` with an `NSPECR > 6` check: a 6-band molecule (CH3CN)
+  overflows the band dimension in LBLRTM.
+- Several existing default profiles are `-99` placeholders (indices 3, 26-30, 34-39).
+- `xsMolNum(' ZZZZZZZZ ')` matches slot 12 (placeholder ALIAS entry).
+
+### 5.3 Corrections to earlier statements
+- I first reported HFC-32/HFC-23 default profiles as a ppt-vs-ppmv unit error. That
+  was wrong: those two DATA blocks use lowercase `e` exponents, which my parser
+  missed. Their units were correct; the values were only out of date.
+
+### 5.4 Build notes
+- Current gfortran needs `-fallow-argument-mismatch` (pre-existing BUFIN/BUFOUT type
+  mismatches) and `-I$(nf-config --includedir)` for `netcdf.mod`.
+- `clblm_ODLAY.f90`, `clblm_ConstParam.f90`, `scene_ModelAtm.f90`, `scene_Profile.f90`
+  use CRLF line endings; keep them when editing.
+
+## 6. New molecules
+
+`profile` = default 2020 profile; `pending` = default to be added (short-lived VOCs from
+ATom, stratospheric radicals from a model climatology); `no default` = user must supply
+a profile. Bands/T = number of bands and maximum temperatures per band in the plan;
+p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported).
+
+| Index | ALIAS 1 | ALIAS 2 | HITRAN name | Formula | Mass | Bands | T | p min | Default |
+|---|---|---|---|---|---|---|---|---|---|
+| 45 | `OCLO` | `CLO2` | Chlorine dioxide | ClO2 | 67.448 | 1 | 5 | 0 | pending |
+| 46 | `NO3` |  | Nitrate radical | O=N=OO | 62.004 | 1 | 1 | 0 | pending |
+| 47 | `DIOXOLANE` | `C3H6O2` | 1,3-Dioxolane | (CH2)2O2CH2 | 74.079 | 1 | 1 | 750.1 | no default |
+| 48 | `3MEOPHENOL` |  | 3-Methoxyphenol | OHC6H4OCH3 | 124.139 | 2 | 2 | 0.02 | no default |
+| 49 | `4MEOPHENOL` |  | 4-Methoxyphenol | CH3OC6H4OH | 124.139 | 2 | 1 | 0.007 | no default |
+| 50 | `ACETALD` | `CH3CHO` | Acetaldehyde | CH3CH=O | 44.053 | 3 | 5 | 50 | pending |
+| 51 | `BUTYLACET` |  | Butyl acetate | CH3CO2(CH2)3CH3 | 116.160 | 1 | 3 | 760 | no default |
+| 52 | `ETHANOL` | `C2H5OH` | Ethanol | CH3CH2OH | 46.069 | 3 | 3 | 0.375 | pending |
+| 53 | `GUAIACOL` |  | Guaiacol | C6H4OHOCH3 | 124.139 | 2 | 2 | 0.247 | no default |
+| 54 | `METHANOL` |  | Methanol | CH3OH | 32.042 | 6 | 5 | 0.608 | pending |
+| 55 | `SYRINGOL` |  | Syringol | C6H3OH(OCH3)2 | 154.165 | 2 | 1 | 0.005 | no default |
+| 56 | `BRONO2` |  | Bromine Nitrate | BrON=O=O | 141.908 | 2 | 8 | 0 | pending |
+| 57 | `CHCL3` | `CHLOROFORM` | Chloroform | CHCl3 | 119.369 | 3 | 3 | 0 | pending |
+| 58 | `CFC-113a` | `CCL3CF3` | CFC-113a | C(Cl3)C(F3) | 187.366 | 1 | 1 | 2.7 | profile |
+| 59 | `CFC-114a` | `CCL2FCF3` | CFC-114a | C(Cl2F)C(F3) | 170.914 | 1 | 1 | 0 | profile |
+| 60 | `E-C10F18` |  | E-C10F18 | FC(CF2)4CF(CF2)4 | 462.074 | 1 | 3 | 0 | no default |
+| 61 | `PFC-218` | `C3F8` | PFC-218 | CF3CF2CF3 | 188.017 | 2 | 9 | 0 | profile |
+| 62 | `PFC-31-10` | `C4F10` | PFC-31-10 | (CF3CF2)2 | 238.024 | 3 | 9 | 0 | profile |
+| 63 | `PFC-318` | `C-C4F8` | PFC-318 | (CF2)4 | 200.028 | 2 | 9 | 0 | profile |
+| 64 | `PFC-41-12` | `C5F12` | PFC-41-12 | CF3(CF2)3CF3 | 288.031 | 3 | 9 | 0 | profile |
+| 65 | `PFC-51-14` | `C6F14` | PFC-51-14 | CF3(CF2)4CF3 | 338.038 | 1 | 9 | 0 | profile |
+| 66 | `PFC-61-16` | `C7F16` | PFC-61-16 | CF3(CF2)5CF3 | 388.045 | 1 | 9 | 0 | profile |
+| 67 | `PFC-71-18` | `C8F18` | PFC-71-18 | CF3(CF2)6CF3 | 438.052 | 1 | 9 | 0 | profile |
+| 68 | `PFMP2ENE` |  | Perfluoro-2-methyl-2-pentene | (CF3)2C=CFCF2CF3 | 300.042 | 1 | 5 | 0 | no default |
+| 69 | `PFDECALIN` |  | Perfluorodecalin (cis) | (C5F9)2 | 462.074 | 1 | 3 | 0 | no default |
+| 70 | `PFISOHEXAN` | `I-C6F14` | Perfluoroisohexane | CF3(CF2)2CF(CF3)2 | 338.038 | 1 | 9 | 0 | profile |
+| 71 | `PFTBA` |  | Perfluorotributylamine | N(CF2)9(CF3)3 | 671.085 | 1 | 8 | 0 | no default |
+| 72 | `PFPROPMEOH` |  | (Perfluoropropyl)methanol | CF3(CF2)CH2OH | 150.046 | 1 | 1 | 0 | no default |
+| 73 | `CF3OCF2CF3` | `PFC-E-216` | 1,1,1,2,2-pentafluoro-2-(trifluoromethoxy)ethane | CF3OCF2CF3 | 204.016 | 1 | 1 | 76.6 | no default |
+| 74 | `HFIP` |  | 1,1,1,3,3,3-Hexafluoropropan-2-ol | (CF3)2CHOH | 168.036 | 1 | 8 | 0 | no default |
+| 75 | `TFEAE` |  | 1,1,2,2-Tetrafluoroethyl allyl ether | CH2=CHCH2OCF2CHF2 | 158.094 | 1 | 1 | 1.93 | no default |
+| 76 | `PFPROPANOL` |  | 1,1-Dihydroperfluoropropanol | CF3CF2CH2OH | 150.046 | 1 | 5 | 0 | no default |
+| 77 | `HFE-7000ET` |  | 1-Ethoxy-1,1,2,3,3,3-hexafluoropropane | CF3CHFCF2OCH2CH3 | 196.090 | 1 | 1 | 0 | no default |
+| 78 | `HFBUTANOL` |  | 1-​Butanol, 2,​2,​3,​4,​4,​4-​hexafluoro- | CF3CHFCF2CH2OH | 182.063 | 1 | 1 | 0 | no default |
+| 79 | `TFPROPANOL` |  | 1-​Propanol, 2,​2,​3,​3-​tetrafluoro- | CHF2CF2CH2OH | 132.056 | 1 | 1 | 0 | no default |
+| 80 | `CF3CH2OH` | `TFE` | 2,2,2-Trifluoroethanol | CF3CH2OH | 100.039 | 2 | 3 | 0 | no default |
+| 81 | `CHF2CH2OH` | `DFE` | 2,2-Difluoroethanol | CHF2CH2OH | 82.049 | 1 | 1 | 0 | no default |
+| 82 | `CH2FCH2OH` | `MFE` | 2-Fluoroethanol | CH2FCH2OH | 64.059 | 2 | 2 | 0 | no default |
+| 83 | `CF3CH2CHO` | `TFPROPANAL` | 3,3,3-Trifluoro-propanal | CF3CH2CH=O | 112.050 | 1 | 1 | 0 | no default |
+| 84 | `TFPROPAN1O` |  | 3,3,3-Trifluoropropan-1-ol | C(F3)CH2CH2OH | 114.066 | 1 | 1 | 0 | no default |
+| 85 | `ALLYLTFA` |  | Allyl 2,2,2-trifluoroacetate | C(F3)C=OOCH2CH=CH2 | 154.087 | 1 | 1 | 0 | no default |
+| 86 | `FE-E1` |  | Fluoroether E-1 | C(F3)C(F2)C(F2)OCH(F)C(F3) | 286.040 | 1 | 1 | 0 | no default |
+| 87 | `HCFE235da2` |  | HCFE-235da2 | CH(F2)OCH(Cl)CF3 | 184.488 | 1 | 1 | 0 | profile |
+| 88 | `HFE-216` |  | HFE-216 | CF3OCF=CF2 | 166.020 | 2 | 1 | 468.15 | no default |
+| 89 | `HFE-227ea` |  | HFE-227ea | CF3CHFOCF3 | 186.026 | 1 | 1 | 0 | no default |
+| 90 | `HFE-236ea1` |  | HFE-236ea1 | CHF2CHFOCF3 | 168.036 | 2 | 1 | 0 | no default |
+| 91 | `HFE-236ea2` |  | HFE-236ea2 | CHF2OCHFCF3 | 168.036 | 1 | 1 | 0 | profile |
+| 92 | `HFE-263fb2` |  | HFE-263fb2 | CF3CH2OCH3 | 114.066 | 1 | 1 | 5.66 | no default |
+| 93 | `HFE-263m1` |  | HFE-263m1 | CF3OCH2CH3 | 114.066 | 1 | 1 | 0 | no default |
+| 94 | `HFE338pcc1` |  | HFE-338pcc13 | CHF2OCF2CF2OCHF2 | 234.042 | 1 | 1 | 0 | no default |
+| 95 | `HFE347mcc3` |  | HFE-347mcc3 | CH3OCF2CF2CF3 | 200.053 | 1 | 1 | 0 | no default |
+| 96 | `HFE347pcf2` |  | HFE-347pcf2 | CHF2CF2OCH2CF3 | 200.053 | 1 | 3 | 0 | no default |
+| 97 | `HFE356mec3` |  | HFE-356mec3 | CF3CHFCF2OCH3 | 182.063 | 3 | 3 | 0 | no default |
+| 98 | `HFE356mmz1` |  | HFE-356mmz1 | (CF3)2CHOCH3 | 182.063 | 1 | 1 | 0 | no default |
+| 99 | `HFE365mcf3` |  | HFE-365mcf3 | CF3CF2CH2OCH3 | 164.073 | 1 | 1 | 0 | no default |
+| 100 | `HFE-374pcf` |  | HFE-374pcf | CHF2CF2CH2OCH3 | 146.083 | 1 | 1 | 0 | no default |
+| 101 | `HFE-7100` |  | HFE-7100 | CF3CF2CF2CF2OCH3 | 250.060 | 1 | 1 | 0 | no default |
+| 102 | `HFE-7200` |  | HFE-7200 | CF3CF2CF2CF2OCH2CH3 | 264.087 | 1 | 1 | 0 | no default |
+| 103 | `HFE-7300` |  | HFE-7300 | CH3OC(F)(CF2CF3)C(F)(CF3)2 | 350.074 | 1 | 1 | 0 | no default |
+| 104 | `HFE-7500` |  | HFE-7500 | CH3CH2O(CF2)2(CF3)C(F)C(F)(CF3)2 | 414.108 | 1 | 1 | 0 | no default |
+| 105 | `HG-10` |  | HG-10 | CHF2OCF2OCHF2 | 184.035 | 1 | 1 | 0 | no default |
+| 106 | `PFMP3ONE` |  | Perfluoro-2-methyl-3-pentanone | CF3CF2C=(O)CF(CF3)2 | 316.041 | 1 | 1 | 0 | no default |
+| 107 | `CF3CHO` | `TFACETALD` | Trifluoroacetaldehyde | CF3CHO | 98.023 | 2 | 1 | 0 | no default |
+| 108 | `VINYLTFA` |  | Vinyl 2,2,2-trifluoroacetate | CF3C=OOCH=CH2 | 140.060 | 1 | 1 | 0 | no default |
+| 109 | `T2BUTENE` |  | 2-Butene (trans) | C4H8(E) | 56.108 | 1 | 5 | 0.6 | pending |
+| 110 | `BENZENE` | `C6H6` | Benzene | C6H6 | 78.114 | 3 | 5 | 0 | pending |
+| 111 | `BUTANE` | `C4H10` | Butane | (CH3CH2)2 | 58.124 | 5 | 6 | 1.07 | pending |
+| 112 | `CYCHEXANE` | `C6H12` | Cyclohexane | C6H12 | 84.162 | 3 | 3 | 0.87 | pending |
+| 113 | `CYCPENTANE` | `C5H10` | Cyclopentane | C5H10 | 70.135 | 5 | 3 | 0.431 | pending |
+| 114 | `ETHANE` |  | Ethane | C2H6 | 30.070 | 5 | 5 | 0.003 | pending |
+| 115 | `ISOBUTANE` |  | Isobutane | CH(CH3)3 | 58.124 | 3 | 4 | 0.017 | pending |
+| 116 | `NEOPENTANE` |  | Neopentane | C(CH3)4 | 72.151 | 2 | 4 | 0.0248 | pending |
+| 117 | `PENTANE` | `C5H12` | Pentane | CH3(CH2)3CH3 | 72.151 | 3 | 3 | 0.385 | pending |
+| 118 | `PROPANE` | `C3H8` | Propane | CH3CH2CH3 | 44.097 | 6 | 6 | 0.03 | pending |
+| 119 | `TOLUENE` | `C7H8` | Toluene | C6H5CH3 | 92.141 | 2 | 4 | 0 | pending |
+| 120 | `M-XYLENE` |  | m-Xylene | m-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
+| 121 | `O-XYLENE` |  | o-Xylene | o-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
+| 122 | `P-XYLENE` |  | p-Xylene | p-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
+| 123 | `HCFO1233yd` |  | (Z)-HCFO–1233yd | CF2HCF=CHCl(Z) | 130.493 | 1 | 1 | 650 | no default |
+| 124 | `DCE12` | `CH2CLCH2CL` | 1,2-Dichloroethane | CH2ClCH2Cl | 98.954 | 2 | 3 | 0 | pending |
+| 125 | `HCFC-133a` | `CH2CLCF3` | HCFC-133a | ClCH2CF3 | 118.482 | 3 | 3 | 6.96 | profile |
+| 126 | `HFO1438ezy` |  | (E)-HFO-1438ezy | (CF3)2CFCH=CHF(E) | 214.055 | 1 | 1 | 0 | no default |
+| 127 | `HFO153-10` |  | (E)-HFO-153-10mczz | CF3CF2CH=CHCF2CF3(E) | 264.062 | 1 | 1 | 650 | no default |
+| 128 | `1H-PFHEXAN` |  | 1H-Perfluorohexane | CF3(CF2)4CHF2 | 320.048 | 1 | 5 | 0 | no default |
+| 129 | `HFC-134` | `CHF2CHF2` | HFC-134 | CHF2CHF2 | 102.030 | 2 | 6 | 0 | no default |
+| 130 | `HFC-236ea` |  | HFC-236ea | CHF2CHFCF3 | 152.037 | 1 | 4 | 0 | no default |
+| 131 | `HFC-245ca` |  | HFC-245ca | CH2FCF2CHF2 | 134.047 | 1 | 5 | 0 | no default |
+| 132 | `HFC4310mee` |  | HFC-43-10-mee | CF3CHFCHFCF2CF3 | 252.051 | 3 | 3 | 0 | profile |
+| 133 | `CYANOPROPY` |  | Cyanopropyne | C4H3N | 65.075 | 4 | 1 | 7.5 | no default |
+| 134 | `IBUTYRONIT` |  | Isobutyronitrile | C4H7N | 69.107 | 3 | 1 | 7.5 | no default |
+| 135 | `4NGUAIACOL` |  | 4-Nitroguaiacol | O2NC6H3(OCH3)OH | 169.136 | 1 | 1 | 0.0016 | no default |
+| 136 | `5NGUAIACOL` |  | 5-Nitroguaiacol | CH3OC6H3(NO2)OH | 169.136 | 1 | 1 | 0.0042 | no default |
+| 137 | `CLOOCL` | `CL2O2` | Chlorine Peroxide | ClOOCl | 102.898 | 1 | 2 | 14.6 | pending |
+| 138 | `MTFA` |  | Methyl trifluoroacetate | CF3C(O)OCH3 | 128.049 | 1 | 1 | 0 | no default |
+| 139 | `DMS` | `CH3SCH3` | Dimethyl sulfide | S(CH3)2 | 62.130 | 5 | 3 | 0.278 | pending |
+
+Notes: 1,3-dioxolane and butyl acetate qualified for group B through high-temperature
+(> 400 K) low-pressure data; after the 400 K cut only their ~760 Torr data remain.
+HFE-356mmz1 and methyl trifluoroacetate have T = 0 (not reported) in HITRAN; 296 K is
+assumed when writing their files.
+
+### 2020 default profile values
+
+| Molecule | 2020 surface (ppt) | Source | Shape |
+|---|---|---|---|
+| CFC-113a | 0.94 | WMO 2022 Table 1-1 (UEA/FZJ) | CFC-11 |
+| CFC-114a | 1.11 | WMO 2022 Table 1-1 (UEA/FZJ) | CFC-12 |
+| PFC-218 (C3F8) | 0.70 | AGAGE 2020 | CF4 |
+| PFC-31-10 (n-C4F10) | 0.18 | Droste 2020, extrapolated | CF4 |
+| PFC-318 (c-C4F8) | 1.82 | AGAGE 2020 / WMO Annex | CF4 |
+| PFC-41-12 (n-C5F12) | 0.15 | Droste 2020, extrapolated | CF4 |
+| PFC-51-14 (n-C6F14) | 0.22 | WMO 2022 Annex | CF4 |
+| PFC-61-16 (n-C7F16) | 0.12 | Droste 2020, extrapolated | CF4 |
+| PFC-71-18 (n-C8F18) | 0.09 | Ivy 2012 (2011 value) | CF4 |
+| i-C6F14 | 0.07 | Droste 2020, extrapolated | CF4 |
+| Isoflurane (HCFE-235da2) | 0.11 | WMO 2022 Annex | HFC |
+| Desflurane (HFE-236ea2) | 0.37 | WMO 2022 Annex | HFC |
+| HCFC-133a | 0.45 | AGAGE 2020 | HFC |
+| HFC-43-10mee | 0.30 | AGAGE 2020 | HFC |
+| HFC-32 (existing, rescaled) | 24.9 | AGAGE 2020 | unchanged |
+| HFC-23 (existing, rescaled) | 33.7 | AGAGE 2020 / WMO 2022 | unchanged |
+
+## 7. Open items
+
+- [ ] `HITRAN_API_KEY` in the LBLRTM environment -> fetch file names, download ~950
+      data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
+      `hx/` files and the new `FSCDXS`.
+- [ ] Short-lived VOC defaults (ethane, propane, butanes, pentanes, trans-2-butene,
+      cyclopentane/hexane, BTEX, methanol, ethanol, acetaldehyde, DMS, CHCl3,
+      1,2-dichloroethane) from ATom merged files (ESPO archive, public; host now
+      allowed). CHCl3 and 1,2-DCE 2020 surface values available from AGAGE (8.4 and
+      6.7 ppt).
+- [ ] Stratospheric radical defaults (BrONO2, ClOOCl, OClO, NO3): model climatology
+      source to be chosen by the user.
+- [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
+- [ ] Branch is local only; deliver as bundle/patch or push once CLBLM push access is
+      approved.
+
+## 8. Environment changes made for this work
+Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov`,
+`www.csl.noaa.gov`, `espoarchive.nasa.gov`, `daac.ornl.gov`,
+`data.ornldaac.earthdata.nasa.gov`, `urs.earthdata.nasa.gov`.
+
+## 9. Reproduction (`tools/xs_update/`)
+```
+python3 fetch_meta.py WORK          # HITRAN metadata (meta.json)
+python3 existing.py XSREPO WORK/existing.json
+python3 report.py WORK OUT; python3 md.py WORK OUT/hitran_xsc_inventory.md
+python3 fetch_refs.py WORK          # references per data set (refs.json)
+python3 plan2.py WORK               # selection -> plan.json
+python3 genconst.py ...             # ALIAS/XSMASS tables (already applied)
+HITRAN_API_KEY=... python3 build_xs.py headers WORK
+python3 build_xs.py download WORK
+python3 build_xs.py convert WORK clblm_data/spectroscopy/xs XSREPO --dv native
+python3 gen_xsprof.py src/scene_tool/scene_ModelAtm.f90 src/common/clblm_ConstParam.f90
+```
