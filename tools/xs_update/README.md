@@ -45,14 +45,20 @@ Not committed (large or re-downloadable): HITRAN `.xsc` files (`data/raw/`, made
 
 ## Notes for `build_xs.py`
 
-- `headers` is untested against the live HITRAN API (see `docs/HANDOFF.md` section 5).
-  It never prints the request URL because the API key is part of the path.
+- `headers` works against the live HITRAN API (tested 2026-12-02; output
+  `data/headers.json`, committed, contains no key). It never prints the request URL
+  because the API key is part of the path.
+- HITRAN `.xsc` values are read split on whitespace, not in fixed 10-character
+  columns, because one file has a malformed value (`docs/XS_UPDATE.md` 5.1).
+- `convert` also writes `data/manifest.json` (one record per output file: molecule,
+  band, range, npts, T, p, HITRAN id and reference).
 - `convert` writes AER format 91 files with pressure in Torr and `SOURCE(3)='      TORR'`,
   re-grids every band onto one grid (finest native spacing with `--dv native`;
   `--dv res4` would use resolution/4), and merges the result into a copy of the
   existing FSCDXS. Remove the `clblm_data/spectroscopy/xs/FSCDXS` symlink before
   running so the submodule's FSCDXS is not overwritten.
 - `UPDATE`, `EXIST_INDEX`, `FLAG`, `FLAG_BAND` and `KEEP_OLD` at the top encode which
-  existing molecules are replaced, the line/XS preference flags and the ClONO2
-  1320-1680 cm-1 piece kept from the old files.
+  existing molecules are replaced and the line/XS preference flags. `KEEP_OLD` is now
+  empty: the ClONO2 1320-1680 cm-1 piece it used to name does not exist in the old
+  files (`docs/XS_UPDATE.md` 4.4).
 - HFE-356mmz1 and methyl trifluoroacetate have T = 0 in HITRAN; 296 K is written.

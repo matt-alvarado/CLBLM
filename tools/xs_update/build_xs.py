@@ -35,9 +35,10 @@ EXIST_INDEX = {'CLONO2': 1, 'HNO4': 2, 'CCL4': 4, 'F11': 5, 'F12': 6, 'C2CL3F3':
 FLAG = {'CF4': 2, 'SF6': 2, 'CLONO2': 2}
 FLAG_BAND = {'CH3CN': [(867.7, 1158.7, 1)]}
 # Existing-data pieces kept for coverage HITRAN no longer provides:
-#   ClONO2 1320-1680 cm-1 from the old 33-40 Torr files (xs/CLOBT1-4)
-KEEP_OLD = {'CLONO2': [dict(v1=1320.0, v2=1680.0,
-                            files=['xs/CLOBT1', 'xs/CLOBT2', 'xs/CLOBT3', 'xs/CLOBT4'])]}
+#   (none).  An earlier version kept ClONO2 1320-1680 cm-1 from xs/CLOBT1-4, but those
+#   files only hold 1260-1320 cm-1 data: the old FSCDXS line (V2 = 1789.976) was wrong.
+#   Neither the old files nor HITRAN have ClONO2 between 1320 and 1680 cm-1.
+KEEP_OLD = {}
 ASSUME_T = 296.0   # used where HITRAN reports T = 0 (temperature not given)
 API = 'https://hitran.org'
 
@@ -111,11 +112,19 @@ def read_hitran_xsc(path):
         hd = dict(mol=h[0:20].strip(), v1=float(h[20:30]), v2=float(h[30:40]), npts=int(h[40:47]),
                   T=float(h[47:54]), p=float(h[54:60]), smax=float(h[60:70]),
                   res=h[70:75].strip(), name=h[75:90].strip(), broad=h[94:97].strip(), ref=h[97:100].strip())
+        # Values are nominally 10E10.3, but split on whitespace instead of fixed
+        # columns: C2F6_284.1_520.5_1061.0-1165.0_02.xsc (HITRAN, 2026-12-02) has one
+        # value written '6341E-21' (decimal point dropped, columns shifted on that line).
+        # A 4-digit mantissa without a point is read as d.ddd and reported.
         vals = []
         i += 1
         while len(vals) < hd['npts']:
-            ln = lines[i]
-            vals += [float(ln[k:k + 10]) for k in range(0, len(ln.rstrip()), 10)]
+            for t in lines[i].split():
+                if re.fullmatch(r'-?\d{4}[Ee][+-]\d\d', t):
+                    fixed = t.replace(t.lstrip('-')[0], t.lstrip('-')[0] + '.', 1)
+                    print('WARNING %s: malformed value %r read as %s' % (os.path.basename(path), t, fixed))
+                    t = fixed
+                vals.append(float(t))
             i += 1
         blocks.append((hd, np.array(vals[:hd['npts']])))
     return blocks

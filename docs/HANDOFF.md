@@ -9,6 +9,38 @@ continuing.
 
 ---
 
+## 0. Second session (2026-12-02) — update
+
+A second session continued from section 5 of this handoff. Its work is on branch
+**`claude/magical-shannon-tzwkc5`** of `matt-alvarado/CLBLM` (the branch that session
+was allowed to push to), which starts at this branch's tip `75ae9b9`; fast-forward
+`claude/hitran-cross-sections-lblrtm-2ofeva` to it if you want one branch. Done:
+
+- Step 1: `HITRAN_API_KEY` visible.
+- Step 2: `build_xs.py headers` worked as written (`id__in` query; ids match, T/p of
+  all 817 records agree with `plan.json`). `data/headers.json` committed.
+- Step 3: 817 files downloaded (2.0 GB, ~15 min, `data/raw/`, git-ignored).
+- Step 4: FSCDXS symlink removed (`git rm`), conversion run: 759 files, 1.9 GB, largest
+  48 MB; new FSCDXS 278 records. Two fixes to `build_xs.py` were needed:
+  (a) one HITRAN C2F6 file has a malformed value `6341E-21`; values are now read
+  split on whitespace and that value is read as `6.341E-21` with a warning;
+  (b) `KEEP_OLD` for ClONO2 1320-1680 cm-1 removed: the old `xs/CLOBT1-4` files only
+  cover 1260-1320 cm-1 (the old FSCDXS range was wrong), and HITRAN has nothing there.
+- Checks: CLBLM `readXsMasterFile` reads the new FSCDXS (136 molecules; the 2 ignored
+  names, HCFC-124 and HCFC-225, were already ignored before); every file exists, T
+  ascending, one grid per band; 28 bands with > 6 temperatures. Submodule FSCDXS
+  unchanged.
+- Step 5: committed in 6 batches (<= 400 MB) plus a final commit with FSCDXS, docs and
+  script fixes; all pushed.
+- Step 7: `docs/XS_UPDATE.md`, this file, `tools/xs_update/README.md` updated.
+
+**Still open: step 6**, the end-to-end CLBLM run. It needs a TAPE3. The release
+examples are not in the repo; attaching AER-RC/CLBLM (for its release assets) was
+refused by the permission classifier in the second session. Either the user supplies a
+TAPE3 (or attaches the repo), or build LNFL and run it on the Zenodo AER line file
+v3.8.1 (record 4019178; zenodo.org is allowed). Test programs used for the checks:
+see section 8 (link against the four `lib*.a`, call `readXsMasterFile('FSCDXS')`).
+
 ## 1. Where everything is
 
 | Item | Location / state |

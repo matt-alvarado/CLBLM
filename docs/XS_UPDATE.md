@@ -7,9 +7,13 @@ running record of sources, choices, bugs found and open items; update it with ev
 change on the branch. Session handoff (conversation summary, next steps, traps):
 `docs/HANDOFF.md`. Scripts and intermediate data: `tools/xs_update/README.md`.
 
-Status (2026-12-02): CLBLM code changes and all default profiles are done and pushed.
-The HITRAN cross-section files themselves are **not yet downloaded/converted** (waiting
-for `HITRAN_API_KEY` to be visible in a new session); see section 7.
+Status (2026-12-02, second session): CLBLM code changes, all default profiles **and the
+HITRAN cross-section files** are done and pushed: 759 files (1.9 GB) in
+`clblm_data/spectroscopy/xs/hx/` and a new real `clblm_data/spectroscopy/xs/FSCDXS`
+(278 records, 138 molecule names, 136 recognised by CLBLM). Work from the second
+session is on branch `claude/magical-shannon-tzwkc5` (same fork), which starts from the
+tip of `claude/hitran-cross-sections-lblrtm-2ofeva`. Remaining: an end-to-end CLBLM run
+(needs a TAPE3 line file; see section 7).
 
 ## 1. Scope
 
@@ -31,8 +35,14 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 - Data files are served at `https://hitran.org/data/xsec/<filename>`; the file names
   are only available through the HITRAN API (`/api/v2/<key>/cross-sections`), which
   needs the user's HITRAN API key (`HITRAN_API_KEY` environment variable).
-- Existing AER/LBLRTM files (`cross-sections/xs`, `FSCDXS`) for molecules not updated
-  and for the ClONO2 1320-1680 cm-1 piece (see 4.4).
+- Existing AER/LBLRTM files (`cross-sections/xs`, `FSCDXS`) for molecules not updated.
+  (An earlier plan also kept a ClONO2 1320-1680 cm-1 piece from the old files; that
+  piece does not exist, see 4.4 and 5.2.)
+- File names: HITRAN API v2, `GET /api/v2/<key>/cross-sections?id__in=<ids>` (tested
+  2026-12-02; returns `content.data[]` with `id`, `filename`, `temperature`,
+  `pressure`, `numin`, `numax`, `npnts`). The ids from `/xsc/get-meta` are the API ids:
+  T and p of all 817 records agree with `plan.json`. Saved in
+  `tools/xs_update/data/headers.json` (no key in it).
 
 ### Default (standard) profiles, reference year 2020
 - AGAGE 12-box model public release 20260814 (Western et al., ESSD 17, 6557-6582,
@@ -139,8 +149,12 @@ as before). LBLRTM cannot read lines with `NTEMP > 6`; LBLRTM is pinned to the o
 ### 4.4 FSCDXS line/XS flags
 CF4, SF6, ClONO2: 2 (XS preferred), as before. CH3CN: 1 (lines preferred) on the band
 overlapping the old flag-1 band (867-1158 cm-1), else 0. All new molecules: 0.
-ClONO2 1320-1680 cm-1 is kept from the old 33-40 Torr files (re-gridded), because
-HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
+ClONO2 has no cross sections between 1320 and 1680 cm-1. The first session planned to
+keep that piece from the old 33-40 Torr files `xs/CLOBT1-4`, but those files contain
+only 1260.0011-1320.0007 cm-1 (39825 points); the old FSCDXS record claimed
+1260.0011-1789.9760 cm-1, which was wrong (5.2). HITRAN has none there either (ClONO2:
+750-830, 1260-1320, 1680.1-1790 cm-1 only). The new FSCDXS has three ClONO2 bands:
+750.0004-829.9989 (4 T), 1260.0011-1319.9996 (4 T), 1680.1-1789.9286 (2 T), flag 2.
 
 ### 4.5 Default profiles (`gen_xsprof.py`)
 - Reference year 2020; one profile per molecule on the 50-level AFGL grid (ppmv),
@@ -207,7 +221,23 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
   now `(I1,I3.3)`.
 - **HFC-32 / HFC-23 defaults** were ~2008-2010 levels (3.85 and 21.4 ppt); rescaled.
 
+- **ClONO2 band B range in the old FSCDXS**: listed 1260-1789.976 cm-1 for files that
+  hold 1260-1320 cm-1. Replaced by the HITRAN bands (4.4).
+- **Malformed value in a HITRAN file** (external, worked around):
+  `C2F6_284.1_520.5_1061.0-1165.0_02.xsc` (HITRAN id for C2F6 284.1 K, 520.5 Torr),
+  data line 25, has `6341E-21` (decimal point missing; the line is 98 characters, so
+  fixed 10-column parsing fails). `build_xs.py` now reads values split on whitespace
+  (all 817 files have exactly `npts` values that way, plus last-line padding) and reads
+  a 4-digit mantissa without a point as `d.ddd`: `6.341E-21` (neighbours 0 and
+  5.284E-21). It prints a warning; it is the only such value. Worth reporting to HITRAN.
+- `HNO4_220.0_0.1_780.0-830.0_04.xsc` uses lowercase `e` exponents (harmless).
+
 ### 5.2 Not fixed (pre-existing)
+- `CHClFCF3` (HCFC-124) and `C2HCl2F3CF2` (HCFC-225, 11-character name overflowing the
+  A10 field) records in FSCDXS have no matching CLBLM ALIAS entry, so
+  `readXsMasterFile` silently ignores them (before and after this update). Their records
+  are also inconsistent (NTEMP=3 with one file for HCFC-124). Both are in the
+  "left untouched" group (4.1, item 7); carried over unchanged.
 - Several older HITRAN-derived files (e.g. propene `C3H6*`, isoprene, HFC-23 PNNL)
   give pressure in Torr without the `TORR` flag in `SOURCE(3)`, so CLBLM/LBLRTM read
   it as mb. Affects only the broadening reference pressure.
@@ -362,17 +392,27 @@ assumed when writing their files.
 
 ## 7. Open items
 
-- [ ] `HITRAN_API_KEY` in the LBLRTM environment -> fetch file names, download ~950
-      data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
-      `hx/` files and the new `FSCDXS` (replace the FSCDXS symlink first). The
-      `headers` step is untested against the live API; see `docs/HANDOFF.md` 5.
+- [x] HITRAN files: headers (817 of 817), download (817 files, 2.0 GB, not committed),
+      convert (`--dv native`): 759 AER files, 1.9 GB, largest 48 MB (`X116A*`),
+      for 117 molecules (22 updated + 95 new); 197 downloaded data sets belong to the
+      20 untouched group-A molecules (4.1 item 7) and are not used. FSCDXS symlink
+      replaced by a real file (submodule FSCDXS unchanged, md5 checked). Committed in
+      6 batches of <= 400 MB. 2026-12-02.
+- [x] Checks: CLBLM's own `readXsMasterFile` reads the new FSCDXS (136 molecules); all
+      759 files exist, temperatures ascend and every band's files share `npts`;
+      28 bands have > 6 temperatures (max 12); <= 6 bands per molecule. ClONO2
+      750-830 cm-1 at 189.6 K vs the old AER file: integrated band strength 2.374e-17
+      vs 2.396e-17 cm/molecule (-0.9%); peaks differ as expected (0.2 vs 33.7 Torr).
 - [x] Short-lived VOC defaults from ATom (13 profiles; xylenes and 4 unmeasured species
       no default). CHCl3 and 1,2-DCE rescaled to the AGAGE 2020 means.
-- [ ] `HITRAN_API_KEY` is saved in the environment but needs a new session to be
-      visible (it was added after the first session started).
+- [x] `HITRAN_API_KEY` visible in the second session.
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
+      Blocked on a TAPE3: the release examples (with `TAPE3_aer_v_3.8.1_ex_ir`) are
+      not in the repository, and attaching AER-RC/CLBLM to reach its release assets
+      was refused in the second session. Options: the user provides a TAPE3, or build
+      LNFL and run it on the AER line file v3.8.1 from Zenodo (record 4019178).
 - [x] Branch pushed to the fork `matt-alvarado/CLBLM`
       (`claude/hitran-cross-sections-lblrtm-2ofeva`), 2026-12-02.
 
@@ -399,7 +439,7 @@ python3 fetch_refs.py data
 python3 plan2.py data                           # -> data/plan.json
 # 6: tables in clblm_ConstParam.f90 (already applied, one-shot)
 python3 genconst.py data ../../src/common/clblm_ConstParam.f90 data/newmap.json newnames.json
-# 7-9: cross-section files (TO DO)
+# 7-9: cross-section files (done 2026-12-02)
 [ -n "$HITRAN_API_KEY" ] && python3 build_xs.py headers data
 python3 build_xs.py download data
 cd ../.. && git submodule update --init cross-sections && git rm clblm_data/spectroscopy/xs/FSCDXS
