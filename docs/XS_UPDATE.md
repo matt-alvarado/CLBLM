@@ -1,6 +1,8 @@
 # Cross-section (XS) update from HITRAN — working log
 
 Branch: `claude/hitran-cross-sections-lblrtm-2ofeva` on the fork `matt-alvarado/CLBLM`
+(the single development branch; the second session's `claude/magical-shannon-tzwkc5`
+was fast-forwarded into it on 2026-12-02)
 (CLBLM only; LBLRTM and the
 `cross-sections` repository are not changed). Started 2026-12-02. This file is a
 running record of sources, choices, bugs found and open items; update it with every
@@ -449,10 +451,12 @@ assumed when writing their files.
         message, as intended.
       - Run times ~5-11 min each (one core). Four pre-existing bugs fixed on the way
         (5.1); before the fixes A0 and B segfaulted.
-- [ ] Observation, not changed: existing molecules keep their old LBLRTM default
-      profiles (e.g. F11 = 140 ppt at the surface vs. ~222 ppt AGAGE 2020); only the
-      new molecules got 2020 defaults. Consider updating CFC-11/12/113, CCl4, HCFC-22
-      etc. to 2020 for consistency.
+- [x] Decision (user, 2026-12-02): existing molecules **keep their old LBLRTM default
+      profiles for now** (e.g. F11 = 140 ppt at the surface vs. ~222 ppt AGAGE 2020),
+      because users may expect them; only the new molecules have 2020 defaults.
+- [x] Branches: `claude/hitran-cross-sections-lblrtm-2ofeva` fast-forwarded to
+      `claude/magical-shannon-tzwkc5` (user request, 2026-12-02); both point to the
+      same commit, and the first one is the single development branch from here on.
 - [x] Branch pushed to the fork `matt-alvarado/CLBLM`
       (`claude/hitran-cross-sections-lblrtm-2ofeva`), 2026-12-02.
 

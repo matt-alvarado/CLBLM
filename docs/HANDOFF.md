@@ -48,9 +48,14 @@ was allowed to push to), which starts at this branch's tip `75ae9b9`; fast-forwa
   cases pass: default profiles with and without XS pressure convolution, a
   12-temperature C2F6 band with a user profile, and the no-default stop.
 
-**Open**: optional 2020 defaults for the existing molecules (F11 is still 140 ppt);
-NO3 default; reporting the malformed C2F6 value to HITRAN; fast-forwarding the handoff
-branch to this one if the user wants a single branch.
+**Decisions at the end of the second session**: `claude/hitran-cross-sections-lblrtm-2ofeva`
+was fast-forwarded to `claude/magical-shannon-tzwkc5`; it is again the single
+development branch (a new session may be assigned a different branch name to push to;
+ask the user before pushing elsewhere). Existing molecules keep their old default
+profiles for now (users may expect them; F11 stays at 140 ppt).
+
+**Open**: NO3 default; reporting the malformed C2F6 value to HITRAN; 2020 defaults for
+existing molecules only if the user asks later.
 
 ## 1. Where everything is
 
