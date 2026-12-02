@@ -170,7 +170,7 @@ MODULE Module_ConstParam
        'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &
        'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &
        'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &
-       'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHCl2C2F5 ',       &
+       'CH3CClF2  ', 'CHClF2    ', 'CHCl2CF3  ', 'CHClFCF3  ',       &
        'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &
        'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &
        'CHF2CH2CF3', 'NF3       ', 'C2F6      ', 'SF6       ',       &
@@ -195,7 +195,7 @@ MODULE Module_ConstParam
        'ACETONE   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CCL2FCH3  ',       &
        'CH3CCLF2  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
+       'CHCl2C2F5 ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', 'BRO       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /

@@ -64,11 +64,11 @@ CHClF2      730.0000 1380.0000 .00125551    7          N    hx/X026B01hx/X026B02
 CHClF2     1380.0000 6499.9819 .06026415    3          N    hx/X026C01hx/X026C02hx/X026C03                                  0
 CHCl2CF3    739.9438  886.1978 .00860925    3          N    xs/HCF4AT3xs/HCF4AT2xs/HCF4AT1                                  0
 CHCl2CF3   1079.9214 1450.0280 .00860913    3          N    xs/HCF4BT3xs/HCF4BT2xs/HCF4BT1                                  0
-CHClFCF3    675.1546  715.0071 .00860745    3          N    xs/HCF5AT1                                                      0
-CHClFCF3    790.0890  920.0812 .00860875    3          N    xs/HCF5BT1                                                      0
-CHClFCF3   1035.0243 1430.0975 .00860913    3          N    xs/HCF5CT1                                                      0
-CHCl2C2F5   695.0471  864.9765 .00860751    3          N    xs/HCF6AT3xs/HCF6AT2xs/HCF6AT1                                  0
-CHCl2C2F5  1010.3205 1418.8143 .00860929    3          N    xs/HCF6BT3xs/HCF6BT2xs/HCF6BT1                                  0
+CHClFCF3    675.1546  715.0071 .00860745    1          N    xs/HCF5AT1                                                      0
+CHClFCF3    790.0890  920.0812 .00860875    1          N    xs/HCF5BT1                                                      0
+CHClFCF3   1035.0243 1430.0975 .00860913    1          N    xs/HCF5CT1                                                      0
+HCFC-225ca  695.0471  864.9765 .00860751    3          N    xs/HCF6AT3xs/HCF6AT2xs/HCF6AT1                                  0
+HCFC-225ca 1010.3205 1418.8143 .00860929    3          N    xs/HCF6BT3xs/HCF6BT2xs/HCF6BT1                                  0
 C2HCl2F3CF2 714.9767 1374.7774 .00860794    3          N    xs/HCF7AT3xs/HCF7AT2xs/HCF7AT1				                    0
 SO2       23995.000025001.0000 .50000000    4          N    hx/X031A01hx/X031A02hx/X031A03hx/X031A04                        0
 SO2       25001.000035999.0000 .50000000    6          N    hx/X031B01hx/X031B02hx/X031B03hx/X031B04hx/X031B05hx/X031B06    0

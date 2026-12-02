@@ -259,12 +259,22 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
   `flux_flag` is true but always used to allocate the flux arrays; random allocations
   of 500-850 GB ("Cannot allocate memory"). Now `NOUT = 0` by default.
 
+- **HCFC-124 used HCFC-225ca data** (fixed 2026-12-02, same bug as in LBLRTM): FSCDXS
+  named the HCFC-225ca files (`xs/HCF6*`) `CHCl2C2F5`, which was `ALIAS(1,28)` =
+  HCFC-124 (mass 136.48). Selecting HCFC-124 used HCFC-225ca cross sections; the real
+  HCFC-124 records (`CHClFCF3`, `xs/HCF5*`) matched no alias and were ignored; HCFC-225ca
+  (29) had no data. Now `ALIAS(1,28)='CHClFCF3'`, `ALIAS(3,29)='CHCl2C2F5'` (old name
+  still works and selects the same HCFC-225ca data, now with the correct mass), FSCDXS
+  records renamed `HCFC-225ca`, HCFC-124 records NTEMP 3 -> 1 (one file each).
+  `build_xs.py` applies the FSCDXS part (`fix_old_record`). Checked with
+  `readXsMasterFile`: HCFC-124/CHClFCF3 -> HCF5AT1..CT1; HCFC-225ca/CHCl2C2F5 -> HCF6*.
+  The default profiles of 28/29 are -99 (no default), so a user profile is required.
+
 ### 5.2 Not fixed (pre-existing)
-- `CHClFCF3` (HCFC-124) and `C2HCl2F3CF2` (HCFC-225, 11-character name overflowing the
-  A10 field) records in FSCDXS have no matching CLBLM ALIAS entry, so
-  `readXsMasterFile` silently ignores them (before and after this update). Their records
-  are also inconsistent (NTEMP=3 with one file for HCFC-124). Both are in the
-  "left untouched" group (4.1, item 7); carried over unchanged.
+- `C2HCl2F3CF2` (HCFC-225cb; 11-character name overflowing the A10 field, also in the
+  `xs/HCF7AT1-3` headers) has no matching ALIAS, so `readXsMasterFile` silently ignores
+  it and HCFC-225cb has no data in CLBLM. Not fixed in CLBLM (fixed in the LBLRTM
+  package, which ships corrected headers in the cross-sections patch).
 - Several older HITRAN-derived files (e.g. propene `C3H6*`, isoprene, HFC-23 PNNL)
   give pressure in Torr without the `TORR` flag in `SOURCE(3)`, so CLBLM/LBLRTM read
   it as mb. Affects only the broadening reference pressure.

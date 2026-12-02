@@ -175,6 +175,21 @@ def fscdxs_line(name, v1, v2, dv, files, flag):
     return s
 
 
+def fix_old_record(ln):
+    """Corrections to records carried over from the existing FSCDXS (2026-12-02):
+    the HCFC-225ca files (xs/HCF6*) were named CHCl2C2F5, which is ALIAS(1,28) =
+    HCFC-124, so HCFC-124 used HCFC-225ca data and HCFC-225ca had none.  Rename them
+    HCFC-225ca (ALIAS(2,29)); ALIAS(1,28) is now CHClFCF3 (clblm_ConstParam.f90), which
+    matches the real HCFC-124 records (xs/HCF5*), whose NTEMP=3 is corrected to 1 (one
+    file each)."""
+    nm = ln[:10].strip()
+    if nm == 'CHCl2C2F5':
+        return '%-10s' % 'HCFC-225ca' + ln[10:]
+    if nm == 'CHClFCF3' and ln[40:45] == '    3' and ln[70:120].strip() == '':
+        return ln[:40] + '%5d' % 1 + ln[45:]
+    return ln
+
+
 def cmd_convert(work, outdir, xsrepo, dvmode):
     plan = json.load(open(os.path.join(work, 'plan.json')))
     newmap = json.load(open(os.path.join(work, 'newmap.json')))
@@ -248,7 +263,7 @@ def cmd_convert(work, outdir, xsrepo, dvmode):
                 out += new_lines[nm]
                 replaced.add(nm)
             continue
-        out.append(ln.rstrip())
+        out.append(fix_old_record(ln.rstrip()))
     for nm, lines in new_lines.items():
         if nm not in replaced:
             out += lines
