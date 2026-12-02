@@ -162,10 +162,11 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
   12.9 d, DMS 1.7 d). Using tropospheric lifetimes makes the stratospheric values too
   low (e.g. ethane ~25 ppt at 16 km vs ~100 ppt observed at mid-latitudes); the
   stratospheric part is < 1% of the column. ATom years (2016-2018) are used as-is
-  for 2020; CHCl3 and 1,2-DCE are not rescaled to AGAGE (ATom near-surface 12 and
-  8.8 ppt vs AGAGE 2020 global means 8.4 and 6.7 ppt).
+  for 2020, except CHCl3 and 1,2-DCE, whose ATom profiles are scaled so the surface
+  value equals the AGAGE 2020 global mean (8.42 and 6.74 ppt; ATom near-surface 12.0
+  and 8.8 ppt; user decision 2026-12-02).
 - Surface values (ppt): ethane 627, propane 106, n-butane 18.7, isobutane 10.6,
-  n-pentane 3.7, benzene 16.5, toluene 0.6, DMS 12, CHCl3 12.0, 1,2-DCE 8.8,
+  n-pentane 3.7, benzene 16.5, toluene 0.6, DMS 12, CHCl3 8.42 (AGAGE-scaled), 1,2-DCE 6.74 (AGAGE-scaled),
   methanol 480, ethanol 18, acetaldehyde 151.
 - No default: o-, m-, p-xylene (median below the ~3 ppt WAS detection limit at all
   levels; WAS also reports only m+p together); trans-2-butene, cyclopentane,
@@ -348,7 +349,7 @@ assumed when writing their files.
       data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
       `hx/` files and the new `FSCDXS`.
 - [x] Short-lived VOC defaults from ATom (13 profiles; xylenes and 4 unmeasured species
-      no default). Optional: rescale CHCl3 and 1,2-DCE to the AGAGE 2020 means.
+      no default). CHCl3 and 1,2-DCE rescaled to the AGAGE 2020 means.
 - [ ] `HITRAN_API_KEY` is saved but needs a session restart to be visible.
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
