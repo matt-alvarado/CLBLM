@@ -42,6 +42,7 @@ Not committed (large or re-downloadable): HITRAN `.xsc` files (`data/raw/`, made
 | `waccm_radicals.py` | WACCM 2020 global-mean profiles for BrONO2, Cl2O2, OClO from CCMI-2022 CESM2-WACCM refD2 AmonZ | `python3 waccm_radicals.py WACCM_DIR scene_ModelAtm.f90 > waccm.json` |
 | `atom_vocs.py` | ATom-derived short-lived VOC profiles from the ORNL DAAC merges | `python3 atom_vocs.py ATOM_NC_DIR scene_ModelAtm.f90 > atom.json` |
 | `hitran_xsc_inventory.md` | The inventory given to the user (all HITRAN XS vs LBLRTM) | — |
+| `e2e/` | End-to-end CLBLM test: LNFL TAPE5 (AER v3.9 line file), scene TAPE5s, CLBLM configs, analysis script; see `e2e/README.md` | — |
 
 ## Notes for `build_xs.py`
 

@@ -933,7 +933,10 @@ processedInV2 = spect%V1-spect%DV !for mimicing LBLRTM step scheme
          ZF = ( REAL(JMIN-1)-ZPEAK)*ZSLOPE
          DO 40 JF = JMIN, JMAX
             IT = ABS(ZF)+1.5
-            R1(JF) = R1(JF)+SI*XF(IT)
+            !XF beyond the scanning-function table is zero (SLRENZ zeroes XF up to NFMAX);
+            !IT can pass SIZE(XF) by one ZSLOPE step at the window edge when HWHM << DVO
+            !(XSBINF with low-pressure XS data). LBLRTM reads past the array there.
+            IF (IT.LE.SIZE(XF)) R1(JF) = R1(JF)+SI*XF(IT)
             ZF = ZF+ZSLOPE
    40    CONTINUE
 

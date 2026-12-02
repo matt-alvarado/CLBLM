@@ -34,12 +34,23 @@ was allowed to push to), which starts at this branch's tip `75ae9b9`; fast-forwa
   script fixes; all pushed.
 - Step 7: `docs/XS_UPDATE.md`, this file, `tools/xs_update/README.md` updated.
 
-**Still open: step 6**, the end-to-end CLBLM run. It needs a TAPE3. The release
-examples are not in the repo; attaching AER-RC/CLBLM (for its release assets) was
-refused by the permission classifier in the second session. Either the user supplies a
-TAPE3 (or attaches the repo), or build LNFL and run it on the Zenodo AER line file
-v3.8.1 (record 4019178; zenodo.org is allowed). Test programs used for the checks:
-see section 8 (link against the four `lib*.a`, call `readXsMasterFile('FSCDXS')`).
+- Step 6 (end-to-end run), at the user's request, with a TAPE3 built from the
+  **latest AER line file, v3.9** (Zenodo record 18881607; user asked to confirm the
+  version first) and LNFL v3.2 (AER-RC/LNFL master, public clone; needs
+  `-fallow-argument-mismatch`). Recipe and all test inputs: `tools/xs_update/e2e/`.
+  The TAPE3 (767 MB) is not committed; rebuild it in a new session (~5 min).
+  Attaching AER-RC/CLBLM for its release examples was refused by the permission
+  classifier, so scenes were made with `scene_writer` from hand-written TAPE5s.
+- The runs found four **pre-existing** bugs on the XS pressure-convolution path,
+  fixed and pushed (details `docs/XS_UPDATE.md` 5.1): doubled XS scratch-header length
+  with gfortran (segfault), XS file read on the wrong unit, `XF` index past the
+  scanning-function table, undefined `NOUT` (huge allocations). After the fixes all
+  cases pass: default profiles with and without XS pressure convolution, a
+  12-temperature C2F6 band with a user profile, and the no-default stop.
+
+**Open**: optional 2020 defaults for the existing molecules (F11 is still 140 ppt);
+NO3 default; reporting the malformed C2F6 value to HITRAN; fast-forwarding the handoff
+branch to this one if the user wants a single branch.
 
 ## 1. Where everything is
 

@@ -1,0 +1,17 @@
+{
+ "clblm-out": {
+  "mono rad": "clblm_out/A0/",
+  "mono total-tx": "clblm_out/A0/"
+ },
+ "output-spectral-grid": {
+  "from": 700.0,
+  "to": 1300.0,
+  "DV": 0.002
+ },
+ "od-flags": {
+  "x-sections-p-convolution": true
+ },
+ "scenes": {
+  "scene-file": "user_archive/scene_files/scenes_A0.nc"
+ }
+}

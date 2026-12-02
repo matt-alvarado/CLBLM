@@ -12,8 +12,9 @@ HITRAN cross-section files** are done and pushed: 759 files (1.9 GB) in
 `clblm_data/spectroscopy/xs/hx/` and a new real `clblm_data/spectroscopy/xs/FSCDXS`
 (278 records, 138 molecule names, 136 recognised by CLBLM). Work from the second
 session is on branch `claude/magical-shannon-tzwkc5` (same fork), which starts from the
-tip of `claude/hitran-cross-sections-lblrtm-2ofeva`. Remaining: an end-to-end CLBLM run
-(needs a TAPE3 line file; see section 7).
+tip of `claude/hitran-cross-sections-lblrtm-2ofeva`. End-to-end CLBLM runs with a TAPE3
+from the AER v3.9 line file now pass (section 7); they exposed four pre-existing CLBLM
+bugs on the XS pressure-convolution path, fixed on this branch (5.1).
 
 ## 1. Scope
 
@@ -232,6 +233,30 @@ only 1260.0011-1320.0007 cm-1 (39825 points); the old FSCDXS record claimed
   5.284E-21). It prints a warning; it is the only such value. Worth reporting to HITRAN.
 - `HNO4_220.0_0.1_780.0-830.0_04.xsc` uses lowercase `e` exponents (harmless).
 
+Found by the end-to-end runs (all pre-existing, also in base `83a7109`; the old
+high-pressure XS data rarely or never ran XSBINF, the routine that pressure-convolves
+XS data to the layer pressure, which the new low-pressure data need on most layers):
+- **XS scratch header length** (`clblm_ODLAY_XSect.f90`): `NFHDRF`/`NPHDRF` come from
+  `NWDL`, which counts default-INTEGER words; `BUFIN_sgl`/`BUFOUT_sgl` count 4-byte
+  words. The code multiplied by a fixed 2, correct only for the Intel `-i8 -r8` build.
+  With gfortran (4-byte integers) every TMPX/TMPXBIN header transfer was doubled
+  (2816 instead of 1408 bytes) and overran `/SCNHDR_xscnvn/`: segfault in
+  `XSCNVN -> BUFIN_sgl`. Now `NFHDRF*I4PERINT`, `I4PERINT = storage_size(0)/32`.
+- **XS file opened on the wrong unit** (`clblm_ODLAY_XSect.f90`, XSECIN and XSBINF):
+  `INQUIRE(FILE=f,OPENED=OP); IF (.NOT.OP) OPEN(IU,...)` then reads unit IU; if f was
+  connected to another unit (previous layer's second-temperature file, a TMPX file),
+  the wrong unit was read. Upstream code + new CCl4 data: "Format present for
+  UNFORMATTED data transfer". New `xsReleaseFile()` closes f first if it is on
+  another unit.
+- **Scanning-function index past `XF`** (`clblm_ScanFilter.f90`, CONVSC): at the window
+  edge `IT` can exceed `SIZE(XF)` (851) by one `ZSLOPE` step when the convolving HWHM
+  is much smaller than the output spacing (C2F6 user-profile run: index 855). Entries
+  beyond the table are zero by construction (SLRENZ), so out-of-table points now add
+  nothing; LBLRTM reads past its array there.
+- **Undefined `NOUT`** (`clblm_noScattRT.f90`, `mode2_lookDn_mergeUp`): only set when
+  `flux_flag` is true but always used to allocate the flux arrays; random allocations
+  of 500-850 GB ("Cannot allocate memory"). Now `NOUT = 0` by default.
+
 ### 5.2 Not fixed (pre-existing)
 - `CHClFCF3` (HCFC-124) and `C2HCl2F3CF2` (HCFC-225, 11-character name overflowing the
   A10 field) records in FSCDXS have no matching CLBLM ALIAS entry, so
@@ -408,11 +433,26 @@ assumed when writing their files.
 - [x] `HITRAN_API_KEY` visible in the second session.
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
-- [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
-      Blocked on a TAPE3: the release examples (with `TAPE3_aer_v_3.8.1_ex_ir`) are
-      not in the repository, and attaching AER-RC/CLBLM to reach its release assets
-      was refused in the second session. Options: the user provides a TAPE3, or build
-      LNFL and run it on the AER line file v3.8.1 from Zenodo (record 4019178).
+- [x] CLBLM end-to-end test (2026-12-02). TAPE3 from the latest AER line file, v3.9
+      (Zenodo record 18881607, 2026-03-05), with LNFL v3.2, 400-3550 cm-1, all
+      molecules, EXBRD (recipe and inputs: `tools/xs_update/e2e/`). Runs: US standard,
+      nadir from 100 km, 700-1300 cm-1, mono radiance.
+      - A0/A1 (F11 7 T, PFC-318 9 T, BrONO2 8 T, CH2F2 8 T, CHCl3, ISOP 9 T, PROPANE;
+        default profiles), with and without XS pressure convolution: both complete.
+        Brightness-temperature change vs. the no-XS run, band means identical in both
+        modes, peaks smaller with convolution as expected: F11 850 cm-1 -0.235 K mean
+        (peak -0.45 K convolved / -0.63 K unconvolved), CH2F2 1090 cm-1 -0.051 K,
+        CHCl3 -0.006 K, BrONO2 -0.003 K, PFC-318 -0.001 K, ISOP -0.0006 K.
+      - B (C2F6 user profile 4.9 ppt; 12-temperature bands): completes; -0.023 K mean,
+        -0.035 K peak in 1245-1255 cm-1, < 0.003 K outside its bands.
+      - C (HFE-7100, no default): scene_writer stops with the `checkStdXsProfile`
+        message, as intended.
+      - Run times ~5-11 min each (one core). Four pre-existing bugs fixed on the way
+        (5.1); before the fixes A0 and B segfaulted.
+- [ ] Observation, not changed: existing molecules keep their old LBLRTM default
+      profiles (e.g. F11 = 140 ppt at the surface vs. ~222 ppt AGAGE 2020); only the
+      new molecules got 2020 defaults. Consider updating CFC-11/12/113, CCl4, HCFC-22
+      etc. to 2020 for consistency.
 - [x] Branch pushed to the fork `matt-alvarado/CLBLM`
       (`claude/hitran-cross-sections-lblrtm-2ofeva`), 2026-12-02.
 
