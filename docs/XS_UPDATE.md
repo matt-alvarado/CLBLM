@@ -4,7 +4,12 @@ Branch: `claude/hitran-cross-sections-lblrtm-2ofeva` on the fork `matt-alvarado/
 (CLBLM only; LBLRTM and the
 `cross-sections` repository are not changed). Started 2026-12-02. This file is a
 running record of sources, choices, bugs found and open items; update it with every
-change on the branch.
+change on the branch. Session handoff (conversation summary, next steps, traps):
+`docs/HANDOFF.md`. Scripts and intermediate data: `tools/xs_update/README.md`.
+
+Status (2026-12-02): CLBLM code changes and all default profiles are done and pushed.
+The HITRAN cross-section files themselves are **not yet downloaded/converted** (waiting
+for `HITRAN_API_KEY` to be visible in a new session); see section 7.
 
 ## 1. Scope
 
@@ -60,6 +65,15 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
 | `c365efe` | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
 | `d6e7cec` | ATom default profiles for 13 short-lived VOCs; 7 more get no default |
+| `cfd2998` | CHCl3 and 1,2-DCE ATom profiles rescaled to the AGAGE 2020 surface means |
+| `e078eee`, `f621661`, `522b6e4`, `fadb27e`, `1be60c6` | this log, `tools/xs_update/` scripts, status updates |
+| (handoff commit) | `docs/HANDOFF.md`, `tools/xs_update/README.md`, intermediate data in `tools/xs_update/data/`, README pointer |
+
+Source files touched: `src/common/clblm_ConstParam.f90` (MX_XS, MX_XS_TEMP, MX_XS_SPEC,
+NXS_DEF, ALIAS, XSMASS), `src/clblm_src/clblm_ODLAY_XSect.f90` (limits, FSCDXS reader,
+array sizes, temp-file names), `src/clblm_src/clblm_ODLAY.f90` (array declarations),
+`src/scene_tool/scene_ModelAtm.f90` (AMOLX size and default profiles),
+`src/scene_tool/scene_Profile.f90` (`checkStdXsProfile`).
 
 ### FSCDXS format extension
 Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
@@ -110,7 +124,10 @@ as before). LBLRTM cannot read lines with `NTEMP > 6`; LBLRTM is pinned to the o
 ### 4.2 Sampling and storage
 - Native HITRAN sampling kept (user choice; ~2.0 GB). Each band is linearly
   interpolated onto one common grid (finest native spacing of its files).
-- Plain git (no LFS); branch kept local (not pushed) by user choice.
+- Plain git (no LFS), user choice. Commit the ~2 GB of `hx/` files in batches
+  (GitHub limits: 100 MB per file, 2 GB per push; largest expected file ~60 MB).
+- Branch: first kept local by user choice, then pushed to the user's fork
+  `matt-alvarado/CLBLM` (2026-12-02). No pull request.
 
 ### 4.3 Names
 - New ALIAS names <= 10 characters (`tools/xs_update/newnames.json`); none clash with
@@ -347,10 +364,12 @@ assumed when writing their files.
 
 - [ ] `HITRAN_API_KEY` in the LBLRTM environment -> fetch file names, download ~950
       data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
-      `hx/` files and the new `FSCDXS`.
+      `hx/` files and the new `FSCDXS` (replace the FSCDXS symlink first). The
+      `headers` step is untested against the live API; see `docs/HANDOFF.md` 5.
 - [x] Short-lived VOC defaults from ATom (13 profiles; xylenes and 4 unmeasured species
       no default). CHCl3 and 1,2-DCE rescaled to the AGAGE 2020 means.
-- [ ] `HITRAN_API_KEY` is saved but needs a session restart to be visible.
+- [ ] `HITRAN_API_KEY` is saved in the environment but needs a new session to be
+      visible (it was added after the first session started).
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
@@ -365,19 +384,36 @@ Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov
 signed-URL download host; it dropped off the list when the environment was next
 edited, re-add if more ORNL downloads are needed). Network secret: NASA Earthdata user
 token for `data.ornldaac.earthdata.nasa.gov`. Environment variable: `HITRAN_API_KEY`
-(takes effect after a session restart).
+(takes effect after a session restart). Scheduled reminder
+`trig_012524oRdJx7qoNJZinmbFnc` fires 2026-12-02 10:00 US Eastern into the first
+session.
 
 ## 9. Reproduction (`tools/xs_update/`)
+`tools/xs_update/data/` holds the intermediate files, so steps 1-5 need not be re-run.
 ```
-python3 fetch_meta.py WORK          # HITRAN metadata (meta.json)
-python3 existing.py XSREPO WORK/existing.json
-python3 report.py WORK OUT; python3 md.py WORK OUT/hitran_xsc_inventory.md
-python3 fetch_refs.py WORK          # references per data set (refs.json)
-python3 plan2.py WORK               # selection -> plan.json
-python3 genconst.py ...             # ALIAS/XSMASS tables (already applied)
-HITRAN_API_KEY=... python3 build_xs.py headers WORK
-python3 build_xs.py download WORK
-python3 build_xs.py convert WORK clblm_data/spectroscopy/xs XSREPO --dv native
-python3 gen_xsprof.py src/scene_tool/scene_ModelAtm.f90 src/common/clblm_ConstParam.f90
-python3 waccm_radicals.py WACCM_DIR src/scene_tool/scene_ModelAtm.f90 > waccm2020.json
+cd tools/xs_update
+# 1-5: inventory and selection (already done; outputs in data/)
+python3 fetch_meta.py data                      # needs data/xsc.html (the hitran.org/xsc/ page)
+python3 existing.py ../../cross-sections data/existing.json
+python3 report.py data OUT && python3 md.py data OUT/hitran_xsc_inventory.md
+python3 fetch_refs.py data
+python3 plan2.py data                           # -> data/plan.json
+# 6: tables in clblm_ConstParam.f90 (already applied, one-shot)
+python3 genconst.py data ../../src/common/clblm_ConstParam.f90 data/newmap.json newnames.json
+# 7-9: cross-section files (TO DO)
+[ -n "$HITRAN_API_KEY" ] && python3 build_xs.py headers data
+python3 build_xs.py download data
+cd ../.. && git submodule update --init cross-sections && git rm clblm_data/spectroscopy/xs/FSCDXS
+python3 tools/xs_update/build_xs.py convert tools/xs_update/data clblm_data/spectroscopy/xs cross-sections --dv native
+# 10-12: default profiles (already applied)
+python3 tools/xs_update/gen_xsprof.py src/scene_tool/scene_ModelAtm.f90 src/common/clblm_ConstParam.f90   # one-shot
+python3 tools/xs_update/waccm_radicals.py WACCM_DIR src/scene_tool/scene_ModelAtm.f90 > waccm.json
+python3 tools/xs_update/atom_vocs.py ATOM_NC_DIR src/scene_tool/scene_ModelAtm.f90 > atom.json
 ```
+WACCM inputs: `<var>_AmonZ_CESM2-WACCM_refD2_r1i1p1f1_gnz_201501-209912.nc` for brono2,
+cl2o2, oclo from data.ceda.ac.uk (path in `waccm_radicals.py`). ATom inputs:
+`MER-WAS_DC8_ATom-[1-4].nc` and `MER-TOGA_DC8_ATom-[1-4].nc` from
+`https://data.ornldaac.earthdata.nasa.gov/protected/atom/ATom_merge/data/` (Earthdata
+token; redirects to a CloudFront host that must be allowed). The profiles were written
+into `scene_ModelAtm.f90` by replacing the specific `DATA AMOLX(1:NumZMD, k)` blocks
+(keep CRLF line endings).
