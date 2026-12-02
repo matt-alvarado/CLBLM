@@ -9,3 +9,4 @@ clblm_out_*
 *.log
 z_*
 zz_*
+tools/xs_update/data/raw/
