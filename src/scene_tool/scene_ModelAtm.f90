@@ -1867,20 +1867,53 @@ MODULE Module_Scn_ModelAtm
 !     4MEOPHENOL: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 49) /50*-99./
 
-!     ACETALD: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 50) /50*-99./
+!     ACETALD: ATom TOGA (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 50) /&
+     &  1.515E-04, 1.421E-04, 1.099E-04, 7.641E-05, 5.802E-05,          &
+     &  4.699E-05, 4.070E-05, 3.176E-05, 2.295E-05, 1.793E-05,          &
+     &  8.607E-06, 5.429E-06, 5.429E-06, 5.429E-06, 5.429E-06,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     BUTYLACET: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 51) /50*-99./
 
-!     ETHANOL: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 52) /50*-99./
+!     ETHANOL: ATom TOGA (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 52) /&
+     &  1.817E-05, 4.177E-05, 3.743E-05, 6.750E-06, 2.759E-06,          &
+     &  7.430E-07, 1.413E-07, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     GUAIACOL: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 53) /50*-99./
 
-!     METHANOL: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 54) /50*-99./
+!     METHANOL: ATom TOGA (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 54) /&
+     &  4.796E-04, 6.495E-04, 7.049E-04, 6.015E-04, 5.352E-04,          &
+     &  4.971E-04, 4.804E-04, 4.609E-04, 4.324E-04, 3.978E-04,          &
+     &  4.091E-04, 2.864E-04, 2.864E-04, 2.864E-04, 2.864E-04,          &
+     &  9.965E-08, 3.468E-11, 1.207E-14, 4.200E-18, 1.462E-21,          &
+     &  5.086E-25, 1.770E-28, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     SYRINGOL: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 55) /50*-99./
@@ -1899,8 +1932,19 @@ MODULE Module_Scn_ModelAtm
      &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
      &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     CHCL3: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 57) /50*-99./
+!     CHCL3: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 57) /&
+     &  1.196E-05, 1.141E-05, 1.061E-05, 1.041E-05, 1.023E-05,          &
+     &  9.990E-06, 9.913E-06, 9.757E-06, 9.638E-06, 9.575E-06,          &
+     &  9.241E-06, 8.379E-06, 8.379E-06, 8.379E-06, 8.379E-06,          &
+     &  4.780E-06, 2.727E-06, 1.555E-06, 8.872E-07, 5.061E-07,          &
+     &  2.887E-07, 1.647E-07, 9.395E-08, 5.359E-08, 3.057E-08,          &
+     &  1.744E-08, 4.286E-09, 1.053E-09, 6.395E-10, 3.883E-10,          &
+     &  3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10,          &
+     &  3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10,          &
+     &  3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10,          &
+     &  3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10, 3.883E-10/
 
 !     CFC-113a: WMO (2022) Table 1-1, UEA/FZJ 2020; shape: CFC-11
       DATA AMOLX(1:NumZMD, 58) /&
@@ -2175,53 +2219,141 @@ MODULE Module_Scn_ModelAtm
 !     VINYLTFA: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 108) /50*-99./
 
-!     T2BUTENE: no default yet (short-lived/radical; climatology pending)
+!     T2BUTENE: no default (not measured in ATom; very short-lived)
       DATA AMOLX(1:NumZMD, 109) /50*-99./
 
-!     BENZENE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 110) /50*-99./
+!     BENZENE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 110) /&
+     &  1.651E-05, 1.272E-05, 1.145E-05, 1.020E-05, 9.685E-06,          &
+     &  7.827E-06, 8.025E-06, 6.915E-06, 5.625E-06, 4.454E-06,          &
+     &  3.158E-06, 2.669E-06, 2.669E-06, 2.669E-06, 2.669E-06,          &
+     &  9.225E-11, 3.189E-15, 1.102E-19, 3.810E-24, 1.317E-28,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     BUTANE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 111) /50*-99./
+!     BUTANE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 111) /&
+     &  1.869E-05, 2.059E-05, 1.146E-05, 1.138E-05, 9.765E-06,          &
+     &  6.678E-06, 6.655E-06, 5.655E-06, 5.380E-06, 2.764E-06,          &
+     &  2.983E-06, 2.309E-06, 2.309E-06, 2.309E-06, 2.309E-06,          &
+     &  3.161E-13, 4.327E-20, 5.923E-27, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     CYCHEXANE: no default yet (short-lived/radical; climatology pending)
+!     CYCHEXANE: no default (not measured in ATom)
       DATA AMOLX(1:NumZMD, 112) /50*-99./
 
-!     CYCPENTANE: no default yet (short-lived/radical; climatology pending)
+!     CYCPENTANE: no default (not measured in ATom)
       DATA AMOLX(1:NumZMD, 113) /50*-99./
 
-!     ETHANE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 114) /50*-99./
+!     ETHANE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 114) /&
+     &  6.272E-04, 5.970E-04, 5.571E-04, 5.138E-04, 5.213E-04,          &
+     &  4.878E-04, 5.026E-04, 4.815E-04, 4.880E-04, 4.477E-04,          &
+     &  4.232E-04, 3.708E-04, 3.708E-04, 3.708E-04, 3.708E-04,          &
+     &  9.598E-05, 2.484E-05, 6.429E-06, 1.664E-06, 4.306E-07,          &
+     &  1.114E-07, 2.884E-08, 7.465E-09, 1.932E-09, 5.000E-10,          &
+     &  1.294E-10, 4.410E-12, 1.503E-13, 4.519E-14, 1.359E-14,          &
+     &  1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14,          &
+     &  1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14,          &
+     &  1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14,          &
+     &  1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14, 1.359E-14/
 
-!     ISOBUTANE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 115) /50*-99./
+!     ISOBUTANE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 115) /&
+     &  1.057E-05, 1.041E-05, 6.169E-06, 5.442E-06, 5.276E-06,          &
+     &  3.264E-06, 3.288E-06, 2.915E-06, 2.485E-06, 9.873E-07,          &
+     &  1.023E-06, 7.763E-07, 7.763E-07, 7.763E-07, 7.763E-07,          &
+     &  3.286E-13, 1.391E-19, 5.887E-26, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     NEOPENTANE: no default yet (short-lived/radical; climatology pending)
+!     NEOPENTANE: no default (not measured in ATom)
       DATA AMOLX(1:NumZMD, 116) /50*-99./
 
-!     PENTANE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 117) /50*-99./
+!     PENTANE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 117) /&
+     &  3.701E-06, 4.420E-06, 2.197E-06, 2.034E-06, 1.553E-06,          &
+     &  7.912E-07, 8.222E-07, 7.285E-07, 2.015E-07, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     PROPANE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 118) /50*-99./
+!     PROPANE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 118) /&
+     &  1.061E-04, 9.703E-05, 8.132E-05, 7.255E-05, 6.678E-05,          &
+     &  5.466E-05, 5.607E-05, 5.132E-05, 5.156E-05, 3.783E-05,          &
+     &  3.683E-05, 3.060E-05, 3.060E-05, 3.060E-05, 3.060E-05,          &
+     &  3.247E-08, 3.446E-11, 3.656E-14, 3.880E-17, 4.117E-20,          &
+     &  4.368E-23, 4.635E-26, 4.919E-29, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     TOLUENE: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 119) /50*-99./
+!     TOLUENE: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 119) /&
+     &  5.946E-07, 1.174E-06, 1.148E-07, 2.392E-07, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     M-XYLENE: no default yet (short-lived/radical; climatology pending)
+!     M-XYLENE: no default (below the ATom WAS detection limit, ~3 ppt, in remote air)
       DATA AMOLX(1:NumZMD, 120) /50*-99./
 
-!     O-XYLENE: no default yet (short-lived/radical; climatology pending)
+!     O-XYLENE: no default (below the ATom WAS detection limit, ~3 ppt, in remote air)
       DATA AMOLX(1:NumZMD, 121) /50*-99./
 
-!     P-XYLENE: no default yet (short-lived/radical; climatology pending)
+!     P-XYLENE: no default (below the ATom WAS detection limit, ~3 ppt, in remote air)
       DATA AMOLX(1:NumZMD, 122) /50*-99./
 
 !     HCFO1233yd: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 123) /50*-99./
 
-!     DCE12: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 124) /50*-99./
+!     DCE12: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 124) /&
+     &  8.766E-06, 8.086E-06, 8.249E-06, 8.030E-06, 8.761E-06,          &
+     &  8.328E-06, 8.986E-06, 7.836E-06, 7.626E-06, 7.533E-06,          &
+     &  6.787E-06, 5.538E-06, 5.538E-06, 5.538E-06, 5.538E-06,          &
+     &  1.582E-06, 4.521E-07, 1.292E-07, 3.690E-08, 1.054E-08,          &
+     &  3.013E-09, 8.607E-10, 2.459E-10, 7.027E-11, 2.008E-11,          &
+     &  5.736E-12, 2.503E-13, 1.092E-14, 3.586E-15, 1.178E-15,          &
+     &  1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15,          &
+     &  1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15,          &
+     &  1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15,          &
+     &  1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15, 1.178E-15/
 
 !     HCFC-133a: AGAGE 12-box global mean 2020 (Western et al. 2025); shape: HFC
       DATA AMOLX(1:NumZMD, 125) /&
@@ -2296,8 +2428,19 @@ MODULE Module_Scn_ModelAtm
 !     MTFA: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 138) /50*-99./
 
-!     DMS: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 139) /50*-99./
+!     DMS: ATom WAS (2016-2018, all four deployments; ORNL DAAC 1581): median per 10-deg
+!     latitude band, cos(lat) weighted, 0-11 km; held to 14 km, then decay with mean age of air
+      DATA AMOLX(1:NumZMD, 139) /&
+     &  1.201E-05, 4.116E-06, 5.437E-07, 7.986E-08, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     unused slot
       DATA AMOLX(1:NumZMD, 140) /50*-99./

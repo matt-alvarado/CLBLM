@@ -2,8 +2,8 @@
 """Default profiles for short-lived VOCs from the NASA ATom merged data (2016-2018).
 
 Inputs
-  ATOM_DIR/MER-WAS/*.ict, ATOM_DIR/MER-TOGA/*.ict   ATom DC-8 merges (ESPO archive)
-  WACCM meanage file (CCMI-2022 CESM2-WACCM refD2 AmonZ meanage, 2015-2099)
+  ATOM_DIR/MER-WAS_DC8_ATom-[1-4].nc, MER-TOGA_DC8_ATom-[1-4].nc   ATom merges
+      (ORNL DAAC dataset 1581, doi:10.3334/ORNLDAAC/1581; needs an Earthdata token)
   scene_ModelAtm.f90                               (US Standard pressure grid)
 Method
   1. All four ATom deployments (one per season) are pooled -> annual.
@@ -12,17 +12,20 @@ Method
      samples within +-0.5 km of level k; 0 km uses samples below 0.5 km).
   3. In each bin, medians are taken per 10-degree latitude band (robust to plumes), and
      the bands are averaged with cos(latitude) weights -> global mean profile.
-  4. Above the highest bin with >= MINN samples the mixing ratio decays with the WACCM
-     2020 global-mean age of air: x(z) = x(ztop) * exp(-(age(z)-age(ztop))/tau).
-  5. Values below the detection limit / missing are dropped; negative values set to 0.
+  4. Above the highest usable bin (<= ZTOPMAX, >= MINN samples in >= MINBANDS bands) the
+     mixing ratio is held constant up to a nominal global-mean tropopause (ZTROP) and then
+     decays with a global-mean age of air: x(z) = x(ztop)*exp(-age(z)/tau).
+  5. Below-detection-limit samples (-8888) count as 0; missing samples are dropped.
 Output: JSON {name: [50 values in ppmv]} plus sample counts.
-usage: atom_vocs.py ATOM_DIR MEANAGE_NC scene_ModelAtm.f90 > atom_profiles.json
+usage: atom_vocs.py ATOM_DIR scene_ModelAtm.f90 > atom_profiles.json
 """
 import glob, json, re, sys
 import numpy as np
 
-ATOM, AGEFILE, MODELATM = sys.argv[1:4]
+ATOM, MODELATM = sys.argv[1:3]
 MINN = 30
+MINBANDS = 12     # latitude bands with data required for a level to be used
+ZTOPMAX = 11.     # km; the 11.5-12.5 km bin is above the ATom profiling ceiling (cruise legs only)
 # CLBLM name: (merge, variable(s) to sum, scale, lifetime in days for the decay above ATom)
 SPECIES = {
     'ETHANE':    ('WAS', ['Ethane_WAS'], 1.0, 76),      # WMO 2022 Annex
@@ -54,24 +57,28 @@ def block(pat):
 ALT = block(r'DATA ALT\(1:NumZMD\)'); P6 = block(r'DATA PMATM\(1:NumZMD ,6\)')
 
 
-def read_ict(fn):
-    L = open(fn, errors='replace').read().splitlines()
-    nh = int(L[0].split(',')[0])
-    names = [h.strip() for h in L[nh - 1].split(',')]
-    miss = [float(x) for x in L[11].split(',')] if len(L) > 11 else []
-    data = np.genfromtxt(L[nh:], delimiter=',')
-    if data.ndim == 1:
-        data = data[None, :]
-    data[data <= -7777] = np.nan        # ICARTT missing / LOD / ULOD flags
-    return names, data
-
-
 def load(merge):
-    rows = []; names0 = None
-    for fn in sorted(glob.glob('%s/MER-%s/*.ict' % (ATOM, merge))):
-        names, d = read_ict(fn)
-        rows.append((names, d))
-    return rows
+    """ATom merged netCDF (ORNL DAAC 1581, one file per deployment): returns a list of
+    dicts with pressure (hPa), latitude and the merge's species variables (pptv).
+    Flags: -8888 = below detection limit -> 0; -99999 (or other < -1000) = missing."""
+    import netCDF4 as nc
+    out = []
+    for fn in sorted(glob.glob('%s/MER-%s_DC8_ATom-*.nc' % (ATOM, merge))):
+        d = nc.Dataset(fn)
+        def get(path):
+            g, n = path.split('/')
+            v = d[g][n]; v.set_auto_mask(False)
+            x = np.array(v[:], float)
+            x[np.isclose(x, -8888.)] = 0.0
+            x[x < -1000] = np.nan
+            return x
+        rec = {'p': get('Hskping/Static_Pressure'), 'lat': get('Hskping/Latitude')}
+        for g in d.groups:
+            if g == merge:
+                for n in d[g].variables:
+                    rec[n] = get('%s/%s' % (g, n))
+        out.append(rec)
+    return out
 
 
 def zbin(pres_hpa):
@@ -80,60 +87,54 @@ def zbin(pres_hpa):
     return np.interp(np.log(pres_hpa), lp, z)
 
 
-def meanage():
-    import netCDF4 as nc
-    d = nc.Dataset(AGEFILE); v = d.variables['meanage']; v.set_auto_mask(False)
-    x = np.ma.masked_where(np.array(v[60:72], float) > 1e10, np.array(v[60:72], float))
-    lat = d.variables['lat'][:]; plev = np.array(d.variables['plev'][:]) / 100.
-    W = np.ma.array(np.broadcast_to(np.cos(np.deg2rad(lat)), x.shape), mask=x.mask)
-    gm = (np.ma.sum(x * W, axis=(0, 2)) / np.ma.sum(W, axis=(0, 2))).filled(np.nan)
-    lp, g = np.log(plev[::-1]), gm[::-1]
-    out = []
-    for p in P6:
-        if p >= plev.max(): out.append(gm[0])
-        elif p < plev.min(): out.append(gm[-1])
-        else: out.append(float(np.interp(np.log(p), lp, g)))
-    return np.array(out)   # years
+ZTROP = 14.       # km; nominal global-mean tropopause (area-weighted, tropics ~16-17 km)
 
 
-AGE = meanage()
+def meanage(ztop):
+    """Global-mean age of air (years) vs altitude: 0 up to ZTROP, linear to 4.5 yr at
+    30 km, 5 yr above 35 km (observed mid-latitude mean ages, Waugh and
+    Hall, Rev. Geophys. 40, 1010, 2002). The CCMI-2022 CESM2-WACCM 'meanage' output
+    was not usable (constant at all levels in both refD1 and refD2)."""
+    return np.interp(ALT, [max(ztop, ZTROP), 30., 35., 120.], [0., 4.5, 5., 5.])
+
+
 merges = {m: load(m) for m in ('WAS', 'TOGA')}
 result, info = {}, {}
 for name, (merge, vars_, scale, tau) in SPECIES.items():
     zs, lats, vals = [], [], []
-    for names, d in merges[merge]:
+    for rec in merges[merge]:
         cand = vars_ if vars_ else TOGA_CAND[name]
-        col = [names.index(c) for c in cand if c in names]
+        col = [c for c in cand if c in rec]
         if not col: continue
-        ip = names.index('Static_Pressure') if 'Static_Pressure' in names else names.index('Pres')
-        il = names.index('Latitude') if 'Latitude' in names else names.index('G_LAT')
-        x = d[:, col[0]] * scale
-        ok = np.isfinite(x) & np.isfinite(d[:, ip]) & np.isfinite(d[:, il]) & (d[:, ip] > 50)
-        zs.append(zbin(d[ok, ip])); lats.append(d[ok, il]); vals.append(np.maximum(x[ok], 0.))
+        x = rec[col[0]] * scale
+        ok = np.isfinite(x) & np.isfinite(rec['p']) & np.isfinite(rec['lat']) & (rec['p'] > 50)
+        zs.append(zbin(rec['p'][ok])); lats.append(rec['lat'][ok]); vals.append(np.maximum(x[ok], 0.))
     if not vals:
         info[name] = 'no data'; continue
     z = np.concatenate(zs); la = np.concatenate(lats); v = np.concatenate(vals)
     prof = np.full(50, np.nan); counts = []
     for k in range(50):
-        if ALT[k] > 13.5: break
+        if ALT[k] > ZTOPMAX + 1e-6: break
         sel = np.abs(z - ALT[k]) <= 0.5 if k else z < 0.5
         if sel.sum() < MINN:
             counts.append(int(sel.sum())); continue
-        num = den = 0.
+        num = den = 0.; nb = 0
         for b in range(-90, 90, 10):
             s2 = sel & (la >= b) & (la < b + 10)
             if s2.sum() >= 3:
-                w = np.cos(np.deg2rad(b + 5)); num += w * np.median(v[s2]); den += w
-        prof[k] = num / den if den else np.nan
+                w = np.cos(np.deg2rad(b + 5)); num += w * np.median(v[s2]); den += w; nb += 1
+        prof[k] = num / den if nb >= MINBANDS else np.nan
         counts.append(int(sel.sum()))
     ok = np.where(np.isfinite(prof))[0]
     ktop = ok.max()
+    AGE = meanage(ALT[ktop])
     for k in range(ktop + 1, 50):
-        prof[k] = prof[ktop] * np.exp(-max(AGE[k] - AGE[ktop], 0.) * 365.25 / tau)
+        prof[k] = prof[ktop] * np.exp(-AGE[k] * 365.25 / tau)   # = prof[ktop] up to ZTROP
     for k in range(ktop):          # fill interior gaps (log-linear)
         if not np.isfinite(prof[k]):
             prof[k] = np.interp(ALT[k], ALT[ok], prof[ok])
     unit = 1e-6   # ATom VOCs are in pptv -> ppmv
+    prof[prof * unit < 1e-30] = 0.0
     result[name] = [float(x) * unit for x in prof]
     info[name] = dict(n=int(len(v)), top_km=float(ALT[ktop]), counts=counts, tau_days=tau)
-json.dump(dict(profiles=result, info=info, age_years=list(map(float, AGE))), sys.stdout, indent=1)
+json.dump(dict(profiles=result, info=info), sys.stdout, indent=1)

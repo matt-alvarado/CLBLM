@@ -40,6 +40,11 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
   (2011 global means of heavy PFCs).
 - Existing CLBLM `AMOLX` profiles (columns 5, 6, 11, 20) used as vertical-shape
   templates.
+- NASA ATom merged data, DC-8 MER-WAS and MER-TOGA, ATom-1 to -4 (2016-2018), ORNL
+  DAAC dataset 1581, https://doi.org/10.3334/ORNLDAAC/1581 (Earthdata token; the public
+  ESPO archive copy was unreachable on 2026-12-02).
+- Waugh and Hall, Age of stratospheric air: theory, observations, and models, Rev.
+  Geophys. 40, 1010, 2002 (mean age of air used above the ATom ceiling).
 - CCMI-2022 CESM2-WACCM refD2 r1i1p1f1 monthly zonal means (`AmonZ` brono2, cl2o2,
   oclo, version v20230407), CEDA, Open Government Licence v3,
   https://catalogue.ceda.ac.uk/uuid/7b8f6c90cadf443e92fd39fb30f047b0/ (refD1 ends in
@@ -53,6 +58,7 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `b9113a9` | `AMOLX` has `MX_XS` columns; 2020 default profiles for 14 long-lived species; -99 = no default; `checkStdXsProfile` stops the scene writer if a default is requested for a molecule without one |
 | `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
 | `c365efe` | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
+| (this commit) | ATom default profiles for 13 short-lived VOCs; 7 more get no default |
 
 ### FSCDXS format extension
 Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
@@ -140,6 +146,29 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
   maximum ~7 ppt at 40-45 km. The upper-stratospheric OClO maximum is present at all
   latitudes in the model (5-11 ppt at 3 hPa); it is a model feature, not checked
   against observations. Monthly means mix day and night.
+- Short-lived VOCs from ATom (`tools/xs_update/atom_vocs.py`): all four deployments
+  pooled (annual); samples placed on the US Standard altitude from static pressure and
+  binned on the CLBLM levels 0-11 km (+-0.5 km); median per 10-degree latitude band
+  (robust to plumes), bands averaged with cos(lat) weights; a level needs >= 30 samples
+  in >= 12 latitude bands. Below-detection-limit samples (-8888) count as 0. The
+  11.5-12.5 km bin is not used (above the ATom profiling ceiling, cruise legs only;
+  light alkanes were biased high there). The 11 km value is held to a nominal
+  global-mean tropopause of 14 km; above that x(z) = x(14 km) exp(-age(z)/tau) with
+  age 0 at 14 km, 4.5 yr at 30 km, 5 yr above 35 km (Waugh and Hall 2002) and tau the
+  tropospheric lifetime (WMO 2022 Annex: ethane 76 d, propane 15 d, n-butane 6.5 d,
+  isobutane 7 d, n-pentane 4 d, benzene 10 d, toluene 29 d, ethanol 4.1 d,
+  acetaldehyde 0.8 d, CHCl3 183 d, 1,2-DCE 82 d; from k_OH x 1e6 cm-3: methanol
+  12.9 d, DMS 1.7 d). Using tropospheric lifetimes makes the stratospheric values too
+  low (e.g. ethane ~25 ppt at 16 km vs ~100 ppt observed at mid-latitudes); the
+  stratospheric part is < 1% of the column. ATom years (2016-2018) are used as-is
+  for 2020; CHCl3 and 1,2-DCE are not rescaled to AGAGE (ATom near-surface 12 and
+  8.8 ppt vs AGAGE 2020 global means 8.4 and 6.7 ppt).
+- Surface values (ppt): ethane 627, propane 106, n-butane 18.7, isobutane 10.6,
+  n-pentane 3.7, benzene 16.5, toluene 0.6, DMS 12, CHCl3 12.0, 1,2-DCE 8.8,
+  methanol 480, ethanol 18, acetaldehyde 151.
+- No default: o-, m-, p-xylene (median below the ~3 ppt WAS detection limit at all
+  levels; WAS also reports only m+p together); trans-2-butene, cyclopentane,
+  cyclohexane, neopentane (not measured in ATom).
 - NO3: no default. It is not in the CCMI-2022 CESM2-WACCM output (no `no3` variable in
   any table); it is a nighttime radical with a strong diurnal cycle.
   (`tools/xs_update/waccm_radicals.py`)
@@ -167,6 +196,9 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
   overflows the band dimension in LBLRTM.
 - Several existing default profiles are `-99` placeholders (indices 3, 26-30, 34-39).
 - `xsMolNum(' ZZZZZZZZ ')` matches slot 12 (placeholder ALIAS entry).
+- External: the CCMI-2022 CESM2-WACCM `meanage` output on CEDA is constant at all
+  levels (-4.08 yr in refD2 2020, -67.5 yr in refD1 2018), apparently an uncorrected
+  clock-tracer offset; not used.
 
 ### 5.3 Corrections to earlier statements
 - I first reported HFC-32/HFC-23 default profiles as a ppt-vs-ppmv unit error. That
@@ -181,9 +213,8 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
 
 ## 6. New molecules
 
-`profile` = default 2020 profile; `pending` = default to be added (short-lived VOCs from
-ATom); `no default` = user must supply a profile. Totals: 17 profile, 20 pending,
-58 no default. Bands/T = number of bands and maximum temperatures per band in the plan;
+`profile` = default profile (2020, or ATom 2016-2018 for short-lived VOCs);
+`no default` = user must supply a profile. Totals: 30 profile, 65 no default. Bands/T = number of bands and maximum temperatures per band in the plan;
 p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported).
 
 | Index | ALIAS 1 | ALIAS 2 | HITRAN name | Formula | Mass | Bands | T | p min | Default |
@@ -193,14 +224,14 @@ p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported
 | 47 | `DIOXOLANE` | `C3H6O2` | 1,3-Dioxolane | (CH2)2O2CH2 | 74.079 | 1 | 1 | 750.1 | no default |
 | 48 | `3MEOPHENOL` |  | 3-Methoxyphenol | OHC6H4OCH3 | 124.139 | 2 | 2 | 0.02 | no default |
 | 49 | `4MEOPHENOL` |  | 4-Methoxyphenol | CH3OC6H4OH | 124.139 | 2 | 1 | 0.007 | no default |
-| 50 | `ACETALD` | `CH3CHO` | Acetaldehyde | CH3CH=O | 44.053 | 3 | 5 | 50 | pending |
+| 50 | `ACETALD` | `CH3CHO` | Acetaldehyde | CH3CH=O | 44.053 | 3 | 5 | 50 | profile (ATom) |
 | 51 | `BUTYLACET` |  | Butyl acetate | CH3CO2(CH2)3CH3 | 116.160 | 1 | 3 | 760 | no default |
-| 52 | `ETHANOL` | `C2H5OH` | Ethanol | CH3CH2OH | 46.069 | 3 | 3 | 0.375 | pending |
+| 52 | `ETHANOL` | `C2H5OH` | Ethanol | CH3CH2OH | 46.069 | 3 | 3 | 0.375 | profile (ATom) |
 | 53 | `GUAIACOL` |  | Guaiacol | C6H4OHOCH3 | 124.139 | 2 | 2 | 0.247 | no default |
-| 54 | `METHANOL` |  | Methanol | CH3OH | 32.042 | 6 | 5 | 0.608 | pending |
+| 54 | `METHANOL` |  | Methanol | CH3OH | 32.042 | 6 | 5 | 0.608 | profile (ATom) |
 | 55 | `SYRINGOL` |  | Syringol | C6H3OH(OCH3)2 | 154.165 | 2 | 1 | 0.005 | no default |
 | 56 | `BRONO2` |  | Bromine Nitrate | BrON=O=O | 141.908 | 2 | 8 | 0 | profile (WACCM) |
-| 57 | `CHCL3` | `CHLOROFORM` | Chloroform | CHCl3 | 119.369 | 3 | 3 | 0 | pending |
+| 57 | `CHCL3` | `CHLOROFORM` | Chloroform | CHCl3 | 119.369 | 3 | 3 | 0 | profile (ATom) |
 | 58 | `CFC-113a` | `CCL3CF3` | CFC-113a | C(Cl3)C(F3) | 187.366 | 1 | 1 | 2.7 | profile |
 | 59 | `CFC-114a` | `CCL2FCF3` | CFC-114a | C(Cl2F)C(F3) | 170.914 | 1 | 1 | 0 | profile |
 | 60 | `E-C10F18` |  | E-C10F18 | FC(CF2)4CF(CF2)4 | 462.074 | 1 | 3 | 0 | no default |
@@ -252,22 +283,22 @@ p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported
 | 106 | `PFMP3ONE` |  | Perfluoro-2-methyl-3-pentanone | CF3CF2C=(O)CF(CF3)2 | 316.041 | 1 | 1 | 0 | no default |
 | 107 | `CF3CHO` | `TFACETALD` | Trifluoroacetaldehyde | CF3CHO | 98.023 | 2 | 1 | 0 | no default |
 | 108 | `VINYLTFA` |  | Vinyl 2,2,2-trifluoroacetate | CF3C=OOCH=CH2 | 140.060 | 1 | 1 | 0 | no default |
-| 109 | `T2BUTENE` |  | 2-Butene (trans) | C4H8(E) | 56.108 | 1 | 5 | 0.6 | pending |
-| 110 | `BENZENE` | `C6H6` | Benzene | C6H6 | 78.114 | 3 | 5 | 0 | pending |
-| 111 | `BUTANE` | `C4H10` | Butane | (CH3CH2)2 | 58.124 | 5 | 6 | 1.07 | pending |
-| 112 | `CYCHEXANE` | `C6H12` | Cyclohexane | C6H12 | 84.162 | 3 | 3 | 0.87 | pending |
-| 113 | `CYCPENTANE` | `C5H10` | Cyclopentane | C5H10 | 70.135 | 5 | 3 | 0.431 | pending |
-| 114 | `ETHANE` |  | Ethane | C2H6 | 30.070 | 5 | 5 | 0.003 | pending |
-| 115 | `ISOBUTANE` |  | Isobutane | CH(CH3)3 | 58.124 | 3 | 4 | 0.017 | pending |
-| 116 | `NEOPENTANE` |  | Neopentane | C(CH3)4 | 72.151 | 2 | 4 | 0.0248 | pending |
-| 117 | `PENTANE` | `C5H12` | Pentane | CH3(CH2)3CH3 | 72.151 | 3 | 3 | 0.385 | pending |
-| 118 | `PROPANE` | `C3H8` | Propane | CH3CH2CH3 | 44.097 | 6 | 6 | 0.03 | pending |
-| 119 | `TOLUENE` | `C7H8` | Toluene | C6H5CH3 | 92.141 | 2 | 4 | 0 | pending |
-| 120 | `M-XYLENE` |  | m-Xylene | m-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
-| 121 | `O-XYLENE` |  | o-Xylene | o-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
-| 122 | `P-XYLENE` |  | p-Xylene | p-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | pending |
+| 109 | `T2BUTENE` |  | 2-Butene (trans) | C4H8(E) | 56.108 | 1 | 5 | 0.6 | no default |
+| 110 | `BENZENE` | `C6H6` | Benzene | C6H6 | 78.114 | 3 | 5 | 0 | profile (ATom) |
+| 111 | `BUTANE` | `C4H10` | Butane | (CH3CH2)2 | 58.124 | 5 | 6 | 1.07 | profile (ATom) |
+| 112 | `CYCHEXANE` | `C6H12` | Cyclohexane | C6H12 | 84.162 | 3 | 3 | 0.87 | no default |
+| 113 | `CYCPENTANE` | `C5H10` | Cyclopentane | C5H10 | 70.135 | 5 | 3 | 0.431 | no default |
+| 114 | `ETHANE` |  | Ethane | C2H6 | 30.070 | 5 | 5 | 0.003 | profile (ATom) |
+| 115 | `ISOBUTANE` |  | Isobutane | CH(CH3)3 | 58.124 | 3 | 4 | 0.017 | profile (ATom) |
+| 116 | `NEOPENTANE` |  | Neopentane | C(CH3)4 | 72.151 | 2 | 4 | 0.0248 | no default |
+| 117 | `PENTANE` | `C5H12` | Pentane | CH3(CH2)3CH3 | 72.151 | 3 | 3 | 0.385 | profile (ATom) |
+| 118 | `PROPANE` | `C3H8` | Propane | CH3CH2CH3 | 44.097 | 6 | 6 | 0.03 | profile (ATom) |
+| 119 | `TOLUENE` | `C7H8` | Toluene | C6H5CH3 | 92.141 | 2 | 4 | 0 | profile (ATom) |
+| 120 | `M-XYLENE` |  | m-Xylene | m-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | no default |
+| 121 | `O-XYLENE` |  | o-Xylene | o-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | no default |
+| 122 | `P-XYLENE` |  | p-Xylene | p-C6H4(CH3)2 | 106.168 | 2 | 3 | 0 | no default |
 | 123 | `HCFO1233yd` |  | (Z)-HCFO–1233yd | CF2HCF=CHCl(Z) | 130.493 | 1 | 1 | 650 | no default |
-| 124 | `DCE12` | `CH2CLCH2CL` | 1,2-Dichloroethane | CH2ClCH2Cl | 98.954 | 2 | 3 | 0 | pending |
+| 124 | `DCE12` | `CH2CLCH2CL` | 1,2-Dichloroethane | CH2ClCH2Cl | 98.954 | 2 | 3 | 0 | profile (ATom) |
 | 125 | `HCFC-133a` | `CH2CLCF3` | HCFC-133a | ClCH2CF3 | 118.482 | 3 | 3 | 6.96 | profile |
 | 126 | `HFO1438ezy` |  | (E)-HFO-1438ezy | (CF3)2CFCH=CHF(E) | 214.055 | 1 | 1 | 0 | no default |
 | 127 | `HFO153-10` |  | (E)-HFO-153-10mczz | CF3CF2CH=CHCF2CF3(E) | 264.062 | 1 | 1 | 650 | no default |
@@ -282,7 +313,7 @@ p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported
 | 136 | `5NGUAIACOL` |  | 5-Nitroguaiacol | CH3OC6H3(NO2)OH | 169.136 | 1 | 1 | 0.0042 | no default |
 | 137 | `CLOOCL` | `CL2O2` | Chlorine Peroxide | ClOOCl | 102.898 | 1 | 2 | 14.6 | profile (WACCM) |
 | 138 | `MTFA` |  | Methyl trifluoroacetate | CF3C(O)OCH3 | 128.049 | 1 | 1 | 0 | no default |
-| 139 | `DMS` | `CH3SCH3` | Dimethyl sulfide | S(CH3)2 | 62.130 | 5 | 3 | 0.278 | pending |
+| 139 | `DMS` | `CH3SCH3` | Dimethyl sulfide | S(CH3)2 | 62.130 | 5 | 3 | 0.278 | profile (ATom) |
 
 Notes: 1,3-dioxolane and butyl acetate qualified for group B through high-temperature
 (> 400 K) low-pressure data; after the 400 K cut only their ~760 Torr data remain.
@@ -315,20 +346,9 @@ assumed when writing their files.
 - [ ] `HITRAN_API_KEY` in the LBLRTM environment -> fetch file names, download ~950
       data sets, convert (`build_xs.py headers|download|convert --dv native`), commit
       `hx/` files and the new `FSCDXS`.
-- [ ] Short-lived VOC defaults from the ATom merged files (2016-2018, all four
-      deployments). Script ready: `tools/xs_update/atom_vocs.py` (bin on US Standard
-      altitude from static pressure, medians per 10-degree latitude band, cos(lat)
-      weighted; above the top ATom level decay with WACCM 2020 mean age of air and
-      the species lifetime). Blocked: espoarchive.nasa.gov resets every connection
-      since 2026-12-02 ~10:35 UTC (worked at ~10:25 UTC); the ORNL DAAC copy needs a
-      NASA Earthdata token (declined for now).
-      - WAS merge: ethane, propane, n-/iso-butane, n-pentane, benzene, toluene,
-        o-xylene, m+p-xylene (proposed 2:1 m:p split), DMS, CHCl3, 1,2-DCE.
-      - TOGA merge: methanol, ethanol, acetaldehyde (variable names to confirm).
-      - Not in ATom: trans-2-butene, cyclopentane, cyclohexane, neopentane
-        (proposed: no default).
-      - CHCl3 and 1,2-DCE could instead be scaled to the AGAGE 2020 surface means
-        (8.4 and 6.7 ppt).
+- [x] Short-lived VOC defaults from ATom (13 profiles; xylenes and 4 unmeasured species
+      no default). Optional: rescale CHCl3 and 1,2-DCE to the AGAGE 2020 means.
+- [ ] `HITRAN_API_KEY` is saved but needs a session restart to be visible.
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
@@ -339,7 +359,11 @@ assumed when writing their files.
 Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov`,
 `www.csl.noaa.gov`, `espoarchive.nasa.gov`, `daac.ornl.gov`,
 `data.ornldaac.earthdata.nasa.gov`, `urs.earthdata.nasa.gov`, `catalogue.ceda.ac.uk`,
-`dap.ceda.ac.uk`, `data.ceda.ac.uk`.
+`dap.ceda.ac.uk`, `data.ceda.ac.uk`, `d3o6w55j8uz1ro.cloudfront.net` (ORNL DAAC
+signed-URL download host; it dropped off the list when the environment was next
+edited, re-add if more ORNL downloads are needed). Network secret: NASA Earthdata user
+token for `data.ornldaac.earthdata.nasa.gov`. Environment variable: `HITRAN_API_KEY`
+(takes effect after a session restart).
 
 ## 9. Reproduction (`tools/xs_update/`)
 ```
