@@ -86,7 +86,11 @@ MODULE Module_ConstParam
    ! MXZMD  IS THE MAXIMUM NUMBER OF LEVELS IN THE ATMOSPHERIC PROFILE STORED IN ZMDL (INPUT)
    ! MXPDIM IS THE MAXIMUM NUMBER OF LEVELS IN THE PROFILE ZPTH OBTAINED BY MERGING ZMDL AND ZOUT
    ! MXMOL  IS THE MAXIMUM NUMBER OF MOLECULES, KMXNOM IS THE DEFAULT
-   integer, parameter :: MXMOL=47, MXTRAC=41, MX_XS=50, MAX_ISO=20, MXISOTPL=10 !MXSPC=5,
+   integer, parameter :: MXMOL=47, MXTRAC=41, MX_XS=150, MAX_ISO=20, MXISOTPL=10 !MXSPC=5,
+   ! MX_XS_TEMP IS THE MAXIMUM NUMBER OF TEMPERATURE FILES PER CROSS-SECTION SPECTRAL REGION
+   ! MX_XS_SPEC IS THE MAXIMUM NUMBER OF SPECTRAL REGIONS PER CROSS-SECTION MOLECULE
+   ! NXS_DEF    IS THE NUMBER OF CROSS-SECTION MOLECULES DEFINED IN THE ALIAS TABLE BELOW
+   integer, parameter :: MX_XS_TEMP=12, MX_XS_SPEC=6, NXS_DEF=139
    integer, parameter :: MXZMD=6000, MXFSC=600, MXLAY=MXFSC+3
    integer, parameter :: MXPDIM=MXLAY+MXZMD, IM2=MXPDIM-2
    integer, parameter :: NFPTS=2001, NFMX=1.5*NFPTS !yma NFMX=1.3*NFPTS
@@ -159,7 +163,7 @@ MODULE Module_ConstParam
    ! (NOTE: ALL NAMES ARE LEFT-JUSTIFIED)
    character(10) ,PROTECTED :: ALIAS(4,mx_xs)
 
-   DATA (ALIAS(1,I),I=1,mx_xs)/                                      &
+   DATA (ALIAS(1,I),I=1,44)/                                         &
        'CLONO2    ', 'HNO4      ', 'CHCL2F    ', 'CCL4      ',       &
        'CCL3F     ', 'CCL2F2    ', 'C2CL2F4   ', 'C2CL3F3   ',       &
        'N2O5      ', 'HNO3      ', 'CF4       ', ' ZZZZZZZZ ',       &
@@ -170,10 +174,8 @@ MODULE Module_ConstParam
        'C3HCl2F5  ', 'C3HCl2F5  ', 'SO2       ', 'ISOP      ',       &
        'CHF3      ', 'BRO       ', 'HCHO      ', 'CF3CH2CF3 ',       &
        'CHF2CH2CF3', 'NF3       ', 'C2F6      ', 'SF6       ',       &
-       'FURAN     ', 'ACETICACI ', 'GLYCOLALD ', 'PROPENE   ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
-   DATA (ALIAS(2,I),I=1,mx_xs)/                                      &
+       'FURAN     ', 'ACETICACI ', 'GLYCOLALD ', 'PROPENE   ' /
+   DATA (ALIAS(2,I),I=1,44)/                                         &
        'CLNO3     ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
        'CFCL3     ', 'CF2CL2    ', 'C2F4CL2   ', 'C2F3CL3   ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
@@ -184,10 +186,8 @@ MODULE Module_ConstParam
        'HCFC-225ca', 'HCFC-225cb', ' ZZZZZZZZ ', 'C5H8      ',       &
        'HFC-23    ', 'BRO       ', ' ZZZZZZZZ ', 'HFC-236fa ',       &
        'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ '/
-   DATA (ALIAS(3,I),I=1,mx_xs)/                                      &
+       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
+   DATA (ALIAS(3,I),I=1,44)/                                         &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
        'CFC11     ', 'CFC12     ', 'CFC114    ', 'CFC113    ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'CFC14     ', 'CFC22     ',       &
@@ -198,39 +198,159 @@ MODULE Module_ConstParam
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', 'BRO       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ '/
-   DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
+       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
+   DATA (ALIAS(4,I),I=1,44)/                                         &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
        'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F14       ', 'F22       ',       &
-       'F13       ', 'F115      ',  ' ZZZZZZZZ ',' ZZZZZZZZ ',       &
+       'F13       ', 'F115      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        'CH3C(O)CH3', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', 'BRO       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
        ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
-       ' ZZZZZZZZ ', ' ZZZZZZZZ '/
+       ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' /
+
+   ! Cross-section molecules added from HITRAN (hitran.org/xsc), 2026-12.
+   ! Each DATA statement gives ALIAS(1:4,I); unused aliases are ' ZZZZZZZZ '.
+   DATA ALIAS(:, 45) / 'OCLO      ', 'CLO2      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Chlorine dioxide
+   DATA ALIAS(:, 46) / 'NO3       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Nitrate radical
+   DATA ALIAS(:, 47) / 'DIOXOLANE ', 'C3H6O2    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,3-Dioxolane
+   DATA ALIAS(:, 48) / '3MEOPHENOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 3-Methoxyphenol
+   DATA ALIAS(:, 49) / '4MEOPHENOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 4-Methoxyphenol
+   DATA ALIAS(:, 50) / 'ACETALD   ', 'CH3CHO    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Acetaldehyde
+   DATA ALIAS(:, 51) / 'BUTYLACET ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Butyl acetate
+   DATA ALIAS(:, 52) / 'ETHANOL   ', 'C2H5OH    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Ethanol
+   DATA ALIAS(:, 53) / 'GUAIACOL  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Guaiacol
+   DATA ALIAS(:, 54) / 'METHANOL  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Methanol
+   DATA ALIAS(:, 55) / 'SYRINGOL  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Syringol
+   DATA ALIAS(:, 56) / 'BRONO2    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Bromine Nitrate
+   DATA ALIAS(:, 57) / 'CHCL3     ', 'CHLOROFORM', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Chloroform
+   DATA ALIAS(:, 58) / 'CFC-113a  ', 'CCL3CF3   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! CFC-113a
+   DATA ALIAS(:, 59) / 'CFC-114a  ', 'CCL2FCF3  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! CFC-114a
+   DATA ALIAS(:, 60) / 'E-C10F18  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! E-C10F18
+   DATA ALIAS(:, 61) / 'PFC-218   ', 'C3F8      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-218
+   DATA ALIAS(:, 62) / 'PFC-31-10 ', 'C4F10     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-31-10
+   DATA ALIAS(:, 63) / 'PFC-318   ', 'C-C4F8    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-318
+   DATA ALIAS(:, 64) / 'PFC-41-12 ', 'C5F12     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-41-12
+   DATA ALIAS(:, 65) / 'PFC-51-14 ', 'C6F14     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-51-14
+   DATA ALIAS(:, 66) / 'PFC-61-16 ', 'C7F16     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-61-16
+   DATA ALIAS(:, 67) / 'PFC-71-18 ', 'C8F18     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! PFC-71-18
+   DATA ALIAS(:, 68) / 'PFMP2ENE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Perfluoro-2-methyl-2-pentene
+   DATA ALIAS(:, 69) / 'PFDECALIN ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Perfluorodecalin (cis)
+   DATA ALIAS(:, 70) / 'PFISOHEXAN', 'I-C6F14   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Perfluoroisohexane
+   DATA ALIAS(:, 71) / 'PFTBA     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Perfluorotributylamine
+   DATA ALIAS(:, 72) / 'PFPROPMEOH', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! (Perfluoropropyl)methanol
+   DATA ALIAS(:, 73) / 'CF3OCF2CF3', 'PFC-E-216 ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,1,1,2,2-pentafluoro-2-(trifluoromethoxy)ethane
+   DATA ALIAS(:, 74) / 'HFIP      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,1,1,3,3,3-Hexafluoropropan-2-ol
+   DATA ALIAS(:, 75) / 'TFEAE     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,1,2,2-Tetrafluoroethyl allyl ether
+   DATA ALIAS(:, 76) / 'PFPROPANOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,1-Dihydroperfluoropropanol
+   DATA ALIAS(:, 77) / 'HFE-7000ET', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1-Ethoxy-1,1,2,3,3,3-hexafluoropropane
+   DATA ALIAS(:, 78) / 'HFBUTANOL ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1-Butanol, 2,2,3,4,4,4-hexafluoro-
+   DATA ALIAS(:, 79) / 'TFPROPANOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1-Propanol, 2,2,3,3-tetrafluoro-
+   DATA ALIAS(:, 80) / 'CF3CH2OH  ', 'TFE       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 2,2,2-Trifluoroethanol
+   DATA ALIAS(:, 81) / 'CHF2CH2OH ', 'DFE       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 2,2-Difluoroethanol
+   DATA ALIAS(:, 82) / 'CH2FCH2OH ', 'MFE       ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 2-Fluoroethanol
+   DATA ALIAS(:, 83) / 'CF3CH2CHO ', 'TFPROPANAL', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 3,3,3-Trifluoro-propanal
+   DATA ALIAS(:, 84) / 'TFPROPAN1O', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 3,3,3-Trifluoropropan-1-ol
+   DATA ALIAS(:, 85) / 'ALLYLTFA  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Allyl 2,2,2-trifluoroacetate
+   DATA ALIAS(:, 86) / 'FE-E1     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Fluoroether E-1
+   DATA ALIAS(:, 87) / 'HCFE235da2', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HCFE-235da2
+   DATA ALIAS(:, 88) / 'HFE-216   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-216
+   DATA ALIAS(:, 89) / 'HFE-227ea ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-227ea
+   DATA ALIAS(:, 90) / 'HFE-236ea1', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-236ea1
+   DATA ALIAS(:, 91) / 'HFE-236ea2', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-236ea2
+   DATA ALIAS(:, 92) / 'HFE-263fb2', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-263fb2
+   DATA ALIAS(:, 93) / 'HFE-263m1 ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-263m1
+   DATA ALIAS(:, 94) / 'HFE338pcc1', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-338pcc13
+   DATA ALIAS(:, 95) / 'HFE347mcc3', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-347mcc3
+   DATA ALIAS(:, 96) / 'HFE347pcf2', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-347pcf2
+   DATA ALIAS(:, 97) / 'HFE356mec3', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-356mec3
+   DATA ALIAS(:, 98) / 'HFE356mmz1', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-356mmz1
+   DATA ALIAS(:, 99) / 'HFE365mcf3', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-365mcf3
+   DATA ALIAS(:,100) / 'HFE-374pcf', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-374pcf
+   DATA ALIAS(:,101) / 'HFE-7100  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-7100
+   DATA ALIAS(:,102) / 'HFE-7200  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-7200
+   DATA ALIAS(:,103) / 'HFE-7300  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-7300
+   DATA ALIAS(:,104) / 'HFE-7500  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFE-7500
+   DATA ALIAS(:,105) / 'HG-10     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HG-10
+   DATA ALIAS(:,106) / 'PFMP3ONE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Perfluoro-2-methyl-3-pentanone
+   DATA ALIAS(:,107) / 'CF3CHO    ', 'TFACETALD ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Trifluoroacetaldehyde
+   DATA ALIAS(:,108) / 'VINYLTFA  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Vinyl 2,2,2-trifluoroacetate
+   DATA ALIAS(:,109) / 'T2BUTENE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 2-Butene (trans)
+   DATA ALIAS(:,110) / 'BENZENE   ', 'C6H6      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Benzene
+   DATA ALIAS(:,111) / 'BUTANE    ', 'C4H10     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Butane
+   DATA ALIAS(:,112) / 'CYCHEXANE ', 'C6H12     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Cyclohexane
+   DATA ALIAS(:,113) / 'CYCPENTANE', 'C5H10     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Cyclopentane
+   DATA ALIAS(:,114) / 'ETHANE    ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Ethane
+   DATA ALIAS(:,115) / 'ISOBUTANE ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Isobutane
+   DATA ALIAS(:,116) / 'NEOPENTANE', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Neopentane
+   DATA ALIAS(:,117) / 'PENTANE   ', 'C5H12     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Pentane
+   DATA ALIAS(:,118) / 'PROPANE   ', 'C3H8      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Propane
+   DATA ALIAS(:,119) / 'TOLUENE   ', 'C7H8      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Toluene
+   DATA ALIAS(:,120) / 'M-XYLENE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! m-Xylene
+   DATA ALIAS(:,121) / 'O-XYLENE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! o-Xylene
+   DATA ALIAS(:,122) / 'P-XYLENE  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! p-Xylene
+   DATA ALIAS(:,123) / 'HCFO1233yd', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! (Z)-HCFO1233yd
+   DATA ALIAS(:,124) / 'DCE12     ', 'CH2CLCH2CL', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1,2-Dichloroethane
+   DATA ALIAS(:,125) / 'HCFC-133a ', 'CH2CLCF3  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HCFC-133a
+   DATA ALIAS(:,126) / 'HFO1438ezy', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! (E)-HFO-1438ezy
+   DATA ALIAS(:,127) / 'HFO153-10 ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! (E)-HFO-153-10mczz
+   DATA ALIAS(:,128) / '1H-PFHEXAN', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 1H-Perfluorohexane
+   DATA ALIAS(:,129) / 'HFC-134   ', 'CHF2CHF2  ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFC-134
+   DATA ALIAS(:,130) / 'HFC-236ea ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFC-236ea
+   DATA ALIAS(:,131) / 'HFC-245ca ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFC-245ca
+   DATA ALIAS(:,132) / 'HFC4310mee', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! HFC-43-10-mee
+   DATA ALIAS(:,133) / 'CYANOPROPY', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Cyanopropyne
+   DATA ALIAS(:,134) / 'IBUTYRONIT', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Isobutyronitrile
+   DATA ALIAS(:,135) / '4NGUAIACOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 4-Nitroguaiacol
+   DATA ALIAS(:,136) / '5NGUAIACOL', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! 5-Nitroguaiacol
+   DATA ALIAS(:,137) / 'CLOOCL    ', 'CL2O2     ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Chlorine Peroxide
+   DATA ALIAS(:,138) / 'MTFA      ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Methyl trifluoroacetate
+   DATA ALIAS(:,139) / 'DMS       ', 'CH3SCH3   ', ' ZZZZZZZZ ', ' ZZZZZZZZ ' / ! Dimethyl sulfide
+   ! Unused slots
+   integer ,PARAMETER, private :: NXS_FREE4 = 4*(MX_XS-NXS_DEF)
+   DATA ((ALIAS(J,I),J=1,4),I=NXS_DEF+1,MX_XS) / NXS_FREE4*' ZZZZZZZZ ' /
 
    !XSMASS IS MASS OF EACH CROSS-SECTION
-   real ,PARAMETER :: XSMASS(MX_XS) = [&
-           97.46     ,   79.01     ,  102.92     ,  153.82     ,       &
-          137.37     ,  120.91     ,  170.92     ,  187.38     ,       &
-          108.01     ,   63.01     ,   88.00     ,   86.47     ,       &
-          104.46     ,  154.47     ,   45.99     ,  121.05     ,       &
-           58.08     ,   41.05     ,  120.02     ,  102.03     ,       &
-           84.04     ,   66.05     ,   52.02     ,  116.95     ,       &
-          100.50     ,   86.47     ,  152.93     ,  136.48     ,       &
-          202.94     ,  202.94     ,   64.06     ,   68.12     ,       &
-           70.01     ,   95.903    ,   30.026    ,  152.039    ,       &
-          134.05     ,   71.00     ,  138.01     ,  146.06     ,       &
-           68.075    ,   60.052    ,   60.052    ,   42.081    ,       &
-           0.        ,   0.        ,   0.        ,   0.        ,       &
-           0.       ,    0.]
+   real ,PARAMETER :: XSMASS_DEF(NXS_DEF) = [&
+            97.460,     79.010,    102.920,    153.820,       &  !   1 -   4
+           137.370,    120.910,    170.920,    187.380,       &  !   5 -   8
+           108.010,     63.010,     88.000,     86.470,       &  !   9 -  12
+           104.460,    154.470,     45.990,    121.050,       &  !  13 -  16
+            58.080,     41.050,    120.020,    102.030,       &  !  17 -  20
+            84.040,     66.050,     52.020,    116.950,       &  !  21 -  24
+           100.500,     86.470,    152.930,    136.480,       &  !  25 -  28
+           202.940,    202.940,     64.060,     68.120,       &  !  29 -  32
+            70.010,     95.903,     30.026,    152.039,       &  !  33 -  36
+           134.050,     71.000,    138.010,    146.060,       &  !  37 -  40
+            68.075,     60.052,     60.052,     42.081,       &  !  41 -  44
+            67.448,     62.004,     74.079,    124.139,       &  !  45 -  48
+           124.139,     44.053,    116.160,     46.069,       &  !  49 -  52
+           124.139,     32.042,    154.165,    141.908,       &  !  53 -  56
+           119.369,    187.366,    170.914,    462.074,       &  !  57 -  60
+           188.017,    238.024,    200.028,    288.031,       &  !  61 -  64
+           338.038,    388.045,    438.052,    300.042,       &  !  65 -  68
+           462.074,    338.038,    671.085,    150.046,       &  !  69 -  72
+           204.016,    168.036,    158.094,    150.046,       &  !  73 -  76
+           196.090,    182.063,    132.056,    100.039,       &  !  77 -  80
+            82.049,     64.059,    112.050,    114.066,       &  !  81 -  84
+           154.087,    286.040,    184.488,    166.020,       &  !  85 -  88
+           186.026,    168.036,    168.036,    114.066,       &  !  89 -  92
+           114.066,    234.042,    200.053,    200.053,       &  !  93 -  96
+           182.063,    182.063,    164.073,    146.083,       &  !  97 - 100
+           250.060,    264.087,    350.074,    414.108,       &  ! 101 - 104
+           184.035,    316.041,     98.023,    140.060,       &  ! 105 - 108
+            56.108,     78.114,     58.124,     84.162,       &  ! 109 - 112
+            70.135,     30.070,     58.124,     72.151,       &  ! 113 - 116
+            72.151,     44.097,     92.141,    106.168,       &  ! 117 - 120
+           106.168,    106.168,    130.493,     98.954,       &  ! 121 - 124
+           118.482,    214.055,    264.062,    320.048,       &  ! 125 - 128
+           102.030,    152.037,    134.047,    252.051,       &  ! 129 - 132
+            65.075,     69.107,    169.136,    169.136,       &  ! 133 - 136
+           102.898,    128.049,     62.130 ]  ! 137 - 139
+   real ,PARAMETER :: XSMASS(MX_XS) = [ XSMASS_DEF, spread(0.0, 1, MX_XS-NXS_DEF) ]
 
 !  Furan, ACETICACID, GLYCOLALDE, PROPENE  weights are from
 !  https://en.wikipedia.org/wiki/Furan

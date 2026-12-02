@@ -133,6 +133,7 @@ CONTAINS !===================== Module Contains ========================
 !-----------------------------------------------------------------------
       USE Module_ConstParam     ,ONLY: r8=>kind_r8, FILLINT,&
                                        MXMOL,MXISOTPL,MX_XS, &
+                                       MX_XS_TEMP, MX_XS_SPEC, &
                                        ISOTPL_ABD, &
                                        isoName2molNum, isoName2isoNum, &
                                        molNum, molIndex
@@ -198,10 +199,10 @@ integer, SAVE :: JRAD
       character( len(molID) ) ,allocatable :: xsMolNames(:)
       character( len(molID) ) ,allocatable :: isoMolNames(:)
 
-      character*10 :: XSFILE(6,5,MX_XS)
-      integer      :: IXFORM(5,MX_XS),NSPECR(MX_XS),NTEMPF(5,MX_XS), NUMXS
-      real         :: XDOPLR(5,MX_XS)
-      integer      :: LnOrXs(5,MX_XS)
+      character*10 :: XSFILE(MX_XS_TEMP,MX_XS_SPEC,MX_XS)
+      integer      :: IXFORM(MX_XS_SPEC,MX_XS),NSPECR(MX_XS),NTEMPF(MX_XS_SPEC,MX_XS), NUMXS
+      real         :: XDOPLR(MX_XS_SPEC,MX_XS)
+      integer      :: LnOrXs(MX_XS_SPEC,MX_XS)
       integer      :: ILBLF4,IXSCNT,IPATHL,IAERSL
       integer      :: JCNVF4
       real         :: XSELF,XFRGN,XCO2C,XO3CN,XO2CN,XN2CN,XRAYL

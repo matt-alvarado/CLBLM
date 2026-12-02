@@ -6,11 +6,11 @@
 !
 
 MODULE Module_XSect
-   USE Module_ConstParam ,ONLY: r8=>kind_r8,MX_XS, FILLINT
+   USE Module_ConstParam ,ONLY: r8=>kind_r8,MX_XS, FILLINT, MX_XS_TEMP, MX_XS_SPEC
 
    IMPLICIT NONE
    PRIVATE
-   PUBLIC :: CLBLM_FSCDXS, xsTbl, &
+   PUBLIC :: CLBLM_FSCDXS, xsTbl, MaxNumTemp, MaxNumSpec, &
              readXsMasterFile, &
              getXsInfo, &
              XSECTM
@@ -36,8 +36,10 @@ MODULE Module_XSect
    !
    ! NSPECR(NXS) IS THE NUMBER OF SPECTRAL REGIONS FOR THE MOLECULE NX
    !
-   integer ,parameter :: MaxNumTemp = 6
-   integer ,parameter :: MaxNumSpec = 6
+   ! Maximum number of temperature files per spectral region and maximum
+   ! number of spectral regions per molecule (set in Module_ConstParam).
+   integer ,parameter :: MaxNumTemp = MX_XS_TEMP
+   integer ,parameter :: MaxNumSpec = MX_XS_SPEC
    TYPE :: CLBLM_FSCDXS
       integer       :: numXs                                  =0
       character(10) :: xsName(                         MX_XS) =''
@@ -82,8 +84,8 @@ CONTAINS !=====================Module Contians==========================
       character ,PARAMETER :: CN    ='N'
       character ,PARAMETER :: CF    ='F'
 
-      integer       :: ix, J, numXs, IOSTAT, IXFIL
-      character     :: XSREC*130
+      integer       :: ix, J, numXs, IOSTAT, IXFIL, nSlot, iFlg
+      character     :: XSREC*1024
       CHARACTER(10) :: XNAME, oldXNAME
       REAL(r8)      :: V1X, V2X
       REAL          :: DVX
@@ -114,7 +116,26 @@ CONTAINS !=====================Module Contians==========================
          IF (XSREC(1:1).EQ.CASTSK) GO TO 50 !IF (CFLG.EQ.CASTSK) GO TO 50
          IF (XSREC(1:1).EQ.CPRCNT) GO TO 80 !IF (CFLG.EQ.CPRCNT) GO TO 80
 
-         READ (XSREC,915) XNAME,V1X,V2X,DVX,NTEMP,IFRM,CFRM, (XFILS(J),J=1,MaxNumTemp), lnOxs
+         !--- Fixed part of the record (columns 1-60)
+         READ (XSREC,915) XNAME,V1X,V2X,DVX,NTEMP,IFRM,CFRM
+         IF (NTEMP.LT.1 .OR. NTEMP.GT.MaxNumTemp) THEN
+            WRITE(*,'(A,A,A,I4,A,I4)') ' --- ',routineName,'(): '//trim(XNAME)//' NTEMP=',NTEMP, &
+                                       ' exceeds MaxNumTemp=',MaxNumTemp
+            STOP '--- readXsMasterFile(): NTEMP out of range in FSCDXS'
+         ENDIF
+
+         !--- File names start in column 61, 10 characters each. There are
+         ! always at least 6 file slots (the original LBLRTM layout), or NTEMP
+         ! slots when NTEMP > 6. The line/xs preference flag (I5) follows the
+         ! last slot, i.e. in columns 121-125 for NTEMP <= 6.
+         nSlot = max(6,NTEMP)
+         XFILS(:) = ''
+         DO J = 1, NTEMP
+            XFILS(J) = XSREC(61+(J-1)*10:60+J*10)
+         ENDDO
+         iFlg = 61+nSlot*10
+         lnOxs = 0
+         IF (len_trim(XSREC(iFlg:iFlg+4)).GT.0) READ (XSREC(iFlg:iFlg+4),'(I5)') lnOxs
 
          XNAME=adjustl(XNAME)
          if ( trim(adjustl(XNAME)) /= trim(adjustl(oldXNAME)) ) then
@@ -129,8 +150,9 @@ CONTAINS !=====================Module Contians==========================
          endif
 
          NSPECR(ix) = NSPECR(ix)+1
-         IF (NSPECR(ix).GT.6) THEN
-            STOP '--- '//routineName//'(): NSPECR .GT. 6'
+         IF (NSPECR(ix).GT.MaxNumSpec) THEN
+            WRITE (*,920) XNAME,NSPECR(ix),MaxNumSpec
+            STOP '--- readXsMasterFile(): NSPECR .GT. MaxNumSpec'
          ENDIF
          xsTbl%numSpect(ix) = NSPECR(ix)
 
@@ -146,7 +168,7 @@ CONTAINS !=====================Module Contians==========================
          xsTbl%xsForm(NSPECR(ix),ix) = IXFORM(NSPECR(ix),ix)
 
          DO J = 1, NTEMP
-            xsTbl%xsFile(J,NSPECR(ix),ix) = XFILS(J)
+            xsTbl%xsFile(J,NSPECR(ix),ix) = adjustl(XFILS(J))
          ENDDO
 
          !3.58115E-07 = SQRT( 2.* LOG(2.)*AVOGAD*BOLTZ/(CLIGHT*CLIGHT) )
@@ -162,10 +184,10 @@ CONTAINS !=====================Module Contians==========================
   905 FORMAT (/)
 !----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0----+----1----+----2----+----3
 !F11         830.0010  859.9960 .01482699    6          N    xs/F11AT6 xs/F11AT5 xs/F11AT4 xs/F11AT3 xs/F11AT2 xs/F11AT1     0
-  915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10,I5)
-  920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SECLECTED -',A10,  &
-     &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
-     &        ' MAXIMUM ALLOWED IS 6 *******',/)
+  915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X)
+  920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SELECTED -',A10,  &
+     &        '- HAS ',I3,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
+     &        ' MAXIMUM ALLOWED IS ',I3,' *******',/)
    END SUBROUTINE
 
 
@@ -181,7 +203,7 @@ CONTAINS !=====================Module Contians==========================
       real(r8)           ,intent(in)  :: XV1,XV2
       integer            ,intent(in)  :: IXMOLS        !NUMBER OF THESE MOLECULES SELECTED,
       character(*)       ,intent(in)  :: xsNames(:)    !(MX_XS)
-      character(10)      ,intent(out) :: XSFILE(:,:,:) !(6,5,MX_XS)
+      character(10)      ,intent(out) :: XSFILE(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
       integer            ,intent(out) :: IXFORM(:,:)   !(5,MX_XS)
       !real(r8)           ,intent(out) :: V1FX(:,:)     !(5,MX_XS)
       !real(r8)           ,intent(out) :: V2FX(:,:)     !(5,MX_XS)
@@ -250,9 +272,9 @@ CONTAINS !=====================Module Contians==========================
          enddo
 
          NSPECR(ix) = nspc !xsTbl%numSpect(ind)
-         IF (NSPECR(ix).GT.6) THEN
-            WRITE (*,920) ix,xsNames(ix),NSPECR(ix)
-            STOP ' XSREAD - NSPECR .GT. 6'
+         IF (NSPECR(ix).GT.MaxNumSpec) THEN
+            WRITE (*,920) xsNames(ix),NSPECR(ix),MaxNumSpec
+            STOP ' XSREAD - NSPECR .GT. MaxNumSpec'
          ENDIF
 
       enddo !do ix = 1,IXMOLS
@@ -261,9 +283,9 @@ CONTAINS !=====================Module Contians==========================
 
   900 FORMAT (/,'  THE NAME: ',A10, ' IS NOT ONE OF THE ',              &
      &        'CROSS SECTION MOLECULES. CHECK THE SPELLING.')
-  920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SECLECTED -',A10,  &
-     &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
-     &        ' MAXIMUM ALLOWED IS 6 *******',/)
+  920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SELECTED -',A10,  &
+     &        '- HAS ',I3,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
+     &        ' MAXIMUM ALLOWED IS ',I3,' *******',/)
   925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
      &        ' FILE FSCDXS *******',/)
 
@@ -308,7 +330,7 @@ CONTAINS !=====================Module Contians==========================
       real          ,intent(in)    :: PAVE
       real          ,intent(in)    :: TAVE
       real          ,intent(in)    :: WXM(:)        !(MX_XS)
-      character(10) ,intent(in)    :: XSFILE(:,:,:) !(6,5,MX_XS)
+      character(10) ,intent(in)    :: XSFILE(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
       integer       ,intent(in)    :: IXFORM(:,:)   !(5,MX_XS)
       integer       ,intent(in)    :: NSPECR(:)     !(MX_XS)
       integer       ,intent(in)    :: NTEMPF(:,:)   !(5,MX_XS)
@@ -325,14 +347,14 @@ CONTAINS !=====================Module Contians==========================
 
       !---Saved local variables
       !
-      integer        ,SAVE :: NFILEX(5,MX_XS)   =0 !yma added
-      real           ,SAVE :: XSTEMP(6,5,MX_XS)
-      real           ,SAVE :: XSMAX(6,5,MX_XS)  =0.0
-      real           ,SAVE :: PDX(6,5,MX_XS)
-      real(r8)       ,SAVE :: V1FX(5,MX_XS)     =0.0
-      real(r8)       ,SAVE :: V2FX(5,MX_XS)     =0.0
-      real           ,SAVE :: DVFX(5,MX_XS)     =0.0
-      integer        ,SAVE :: NPTSFX(5,MX_XS)
+      integer        ,SAVE :: NFILEX(MaxNumSpec,MX_XS)   =0 !yma added
+      real           ,SAVE :: XSTEMP(MaxNumTemp,MaxNumSpec,MX_XS)
+      real           ,SAVE :: XSMAX(MaxNumTemp,MaxNumSpec,MX_XS)  =0.0
+      real           ,SAVE :: PDX(MaxNumTemp,MaxNumSpec,MX_XS)
+      real(r8)       ,SAVE :: V1FX(MaxNumSpec,MX_XS)     =0.0
+      real(r8)       ,SAVE :: V2FX(MaxNumSpec,MX_XS)     =0.0
+      real           ,SAVE :: DVFX(MaxNumSpec,MX_XS)     =0.0
+      integer        ,SAVE :: NPTSFX(MaxNumSpec,MX_XS)
       real(r8)       ,SAVE :: V1XS              =0.0
       real(r8)       ,SAVE :: V2XS              =0.0
       real           ,SAVE :: DVXS              =0.0
@@ -345,9 +367,9 @@ CONTAINS !=====================Module Contians==========================
       integer        ,SAVE :: NMODES            =1
       integer        ,SAVE :: NPANEL            =0
       integer        ,SAVE :: JINPUT
-      integer        ,SAVE :: IXBIN(5,MX_XS)
-      integer        ,SAVE :: IXSBN(5,MX_XS)
-      real           ,SAVE :: DVXPR(5,MX_XS)
+      integer        ,SAVE :: IXBIN(MaxNumSpec,MX_XS)
+      integer        ,SAVE :: IXSBN(MaxNumSpec,MX_XS)
+      real           ,SAVE :: DVXPR(MaxNumSpec,MX_XS)
       character(100) ,SAVE :: HEADT1(MX_XS)
 
 
@@ -794,16 +816,16 @@ CONTAINS !=====================Module Contians==========================
       integer        ,intent(in)    :: NMAX
       integer        ,intent(out)   :: IEOF
       !
-      character(10)  ,intent(in)    :: XSFILE(:,:,:) !(6,5,MX_XS)
+      character(10)  ,intent(in)    :: XSFILE(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
       integer        ,intent(in)    :: IXFORM(:,:)   !(5,MX_XS)
       integer        ,intent(in)    :: IXSBN(:,:)    !(5,MX_XS)
       character(100) ,intent(inout) :: HEADT1(:)     !(MX_XS)
       real(r8)       ,intent(inout) :: V1DX, V2DX
       real           ,intent(inout) :: DVDX
       integer        ,intent(inout) :: NPTSDX
-      real           ,intent(inout) :: XSTEMP(:,:,:) !(6,5,MX_XS)
-      real           ,intent(inout) :: XSMAX(:,:,:)  !(6,5,MX_XS)
-      real           ,intent(inout) :: PDX(:,:,:)    !(6,5,MX_XS)
+      real           ,intent(inout) :: XSTEMP(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
+      real           ,intent(inout) :: XSMAX(:,:,:)  !(MaxNumTemp,MaxNumSpec,MX_XS)
+      real           ,intent(inout) :: PDX(:,:,:)    !(MaxNumTemp,MaxNumSpec,MX_XS)
       real           ,intent(inout) :: RDX1(:)
       real           ,intent(inout) :: RDX2(:)
       integer        ,intent(in)    :: NFHDRF, NPHDRF
@@ -821,7 +843,7 @@ CONTAINS !=====================Module Contians==========================
       integer        ,PARAMETER :: I_100=100
 
       CHARACTER     :: AMOL*8, BMOL*6, CI, BFRM*10, HEADER*100
-      character     :: XSFIL1*256, XSFIL2*256, XSNUM*3
+      character     :: XSFIL1*256, XSFIL2*256, XSNUM*4
       CHARACTER(10) :: SOURCE(3)
       INTEGER       :: I,         IAFORM,  ICM
       INTEGER       :: IMFORM,    IOSTAT,  ISFORM,  ITEMP
@@ -889,7 +911,7 @@ CONTAINS !=====================Module Contians==========================
          IF (IXSBN(NS,NI).EQ.0) THEN
             XSFIL1 = trim(ioFiles%xsFilePath)//trim(XSFILE(NT1,NS,NI))  !yma XSFIL1 = XSFILE(NT1,NS,NI)
          ELSE
-            WRITE (XSNUM,'(I1,I2.2)') NS,NI
+            WRITE (XSNUM,'(I1,I3.3)') NS,NI
             XSFIL1 = trim(ioFiles%scratchPath)//trim(XSTMP)//XSNUM
          ENDIF
 
@@ -1158,11 +1180,11 @@ CONTAINS !=====================Module Contians==========================
       integer  ,intent(out) :: NT1, NT2
       !
       real     ,intent(in)  :: TAVE
-      real     ,intent(in)  :: XSTEMP(:,:,:) !(6,5,MX_XS)
+      real     ,intent(in)  :: XSTEMP(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
       integer  ,intent(in)  :: NTEMPF(:,:)   !(5,MX_XS)
       real(r8) ,intent(in)  :: V1FX(:,:)     !(5,MX_XS)
       real     ,intent(in)  :: WXM(:)        !(MX_XS)
-      real     ,intent(in)  :: XSMAX(:,:,:)  !(6,5,MX_XS)
+      real     ,intent(in)  :: XSMAX(:,:,:)  !(MaxNumTemp,MaxNumSpec,MX_XS)
       real     ,intent(in)  :: DPTMIN
       integer  ,intent(in)  :: JRAD
 
@@ -1256,8 +1278,8 @@ CONTAINS !=====================Module Contians==========================
       real          ,intent(in)    :: PF
       real          ,intent(in)    :: TF
       real          ,intent(in)    :: argTAVE
-      real          ,intent(inout) :: XSTEMP(:,:,:) !(6,5,MX_XS)
-      real          ,intent(inout) :: PDX(:,:,:)    !(6,5,MX_XS)
+      real          ,intent(inout) :: XSTEMP(:,:,:) !(MaxNumTemp,MaxNumSpec,MX_XS)
+      real          ,intent(inout) :: PDX(:,:,:)    !(MaxNumTemp,MaxNumSpec,MX_XS)
       character*100 ,intent(inout) :: HEADT1(:)     !(MX_XS)
       integer       ,intent(in)    :: NFHDRF, NPHDRF
       real          ,intent(inout) :: DVXPR(:,:)
@@ -1297,7 +1319,7 @@ CONTAINS !=====================Module Contians==========================
       real(r8)  :: V1DX,V2DX
       real      :: DVDX
       integer   :: NPTSDX
-      real      :: XSMAX(6,5,MX_XS)
+      real      :: XSMAX(MaxNumTemp,MaxNumSpec,MX_XS)
       real      :: RDX1(520)
       real      :: RDX2(520)
 
@@ -1305,7 +1327,7 @@ CONTAINS !=====================Module Contians==========================
       integer     :: IFILEO=193, JFILEO=191
 
       CHARACTER    :: XSFIL*256, tmpxbinFile*256
-      CHARACTER*3  :: XSNUM
+      CHARACTER*4  :: XSNUM
       INTEGER      :: IEOF,  IMAX,   IOTPAN
       INTEGER      :: JI,      JJ,     LPMAX
       INTEGER      :: NEOF,    NFMXSV, NFSV
@@ -1482,7 +1504,7 @@ CONTAINS !=====================Module Contians==========================
 !CP   XSCALE = XSCAL
       CALL SLRENZ( XF, NF,NFMAX,DXF )
 
-      WRITE (XSNUM,'(I1,I2.2)') NS,NI
+      WRITE (XSNUM,'(I1,I3.3)') NS,NI
       XSFIL = trim(ioFiles%scratchPath)//trim(XSTMP)//XSNUM
 
       INQUIRE (FILE=trim(XSFIL),OPENED=OP)
