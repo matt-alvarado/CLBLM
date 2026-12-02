@@ -1,6 +1,7 @@
 # Cross-section (XS) update from HITRAN — working log
 
-Branch: `claude/hitran-cross-sections-lblrtm-2ofeva` (CLBLM only; LBLRTM and the
+Branch: `claude/hitran-cross-sections-lblrtm-2ofeva` on the fork `matt-alvarado/CLBLM`
+(CLBLM only; LBLRTM and the
 `cross-sections` repository are not changed). Started 2026-12-02. This file is a
 running record of sources, choices, bugs found and open items; update it with every
 change on the branch.
@@ -352,8 +353,8 @@ assumed when writing their files.
 - [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
       NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
-- [ ] Branch is local only; deliver as bundle/patch or push once CLBLM push access is
-      approved.
+- [x] Branch pushed to the fork `matt-alvarado/CLBLM`
+      (`claude/hitran-cross-sections-lblrtm-2ofeva`), 2026-12-02.
 
 ## 8. Environment changes made for this work
 Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov`,
