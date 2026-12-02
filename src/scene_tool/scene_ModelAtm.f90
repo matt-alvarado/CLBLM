@@ -1841,10 +1841,21 @@ MODULE Module_Scn_ModelAtm
 !     PROPENE: no default profile (none in LBLRTM either)
       DATA AMOLX(1:NumZMD, 44) /50*-99./
 
-!     OCLO: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 45) /50*-99./
+!     OClO: CESM2-WACCM CCMI-2022 refD2 r1i1p1f1 (CEDA), 2020 annual, area-weighted global mean of
+!     monthly zonal means, log-p interpolated to the US Standard pressure grid; 0 above 0.03 hPa
+      DATA AMOLX(1:NumZMD, 45) /&
+     &  2.203E-12, 4.988E-12, 8.677E-12, 1.454E-11, 3.112E-11,          &
+     &  1.125E-10, 5.587E-10, 1.499E-09, 1.536E-08, 3.273E-08,          &
+     &  9.297E-08, 1.851E-07, 2.935E-07, 4.044E-07, 4.885E-07,          &
+     &  6.052E-07, 7.820E-07, 1.010E-06, 1.253E-06, 1.447E-06,          &
+     &  1.609E-06, 1.717E-06, 1.727E-06, 1.737E-06, 1.737E-06,          &
+     &  1.596E-06, 1.226E-06, 1.030E-06, 1.500E-06, 3.214E-06,          &
+     &  5.447E-06, 7.312E-06, 7.367E-06, 5.858E-06, 3.973E-06,          &
+     &  2.553E-06, 1.114E-06, 6.135E-07, 3.443E-07, 1.563E-07,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
-!     NO3: no default yet (short-lived/radical; climatology pending)
+!     NO3: no default (nighttime radical; not in the CCMI-2022 CESM2-WACCM output)
       DATA AMOLX(1:NumZMD, 46) /50*-99./
 
 !     DIOXOLANE: no default (no background atmospheric abundance; laboratory/source-only species)
@@ -1874,8 +1885,19 @@ MODULE Module_Scn_ModelAtm
 !     SYRINGOL: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 55) /50*-99./
 
-!     BRONO2: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 56) /50*-99./
+!     BrONO2: CESM2-WACCM CCMI-2022 refD2 r1i1p1f1 (CEDA), 2020 annual, area-weighted global mean of
+!     monthly zonal means, log-p interpolated to the US Standard pressure grid; 0 above 0.03 hPa
+      DATA AMOLX(1:NumZMD, 56) /&
+     &  1.498E-07, 1.079E-07, 1.167E-07, 1.386E-07, 1.492E-07,          &
+     &  1.586E-07, 1.734E-07, 1.962E-07, 2.488E-07, 3.100E-07,          &
+     &  4.299E-07, 5.931E-07, 7.641E-07, 8.952E-07, 1.072E-06,          &
+     &  1.256E-06, 1.453E-06, 1.692E-06, 2.153E-06, 2.824E-06,          &
+     &  3.625E-06, 4.506E-06, 5.531E-06, 6.549E-06, 7.539E-06,          &
+     &  8.168E-06, 9.142E-06, 8.705E-06, 7.887E-06, 6.789E-06,          &
+     &  5.395E-06, 3.917E-06, 2.450E-06, 1.335E-06, 7.273E-07,          &
+     &  3.627E-07, 7.639E-08, 1.412E-08, 2.801E-09, 5.919E-10,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     CHCL3: no default yet (short-lived/radical; climatology pending)
       DATA AMOLX(1:NumZMD, 57) /50*-99./
@@ -2257,8 +2279,19 @@ MODULE Module_Scn_ModelAtm
 !     5NGUAIACOL: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 136) /50*-99./
 
-!     CLOOCL: no default yet (short-lived/radical; climatology pending)
-      DATA AMOLX(1:NumZMD, 137) /50*-99./
+!     ClOOCl (Cl2O2): CESM2-WACCM CCMI-2022 refD2 r1i1p1f1 (CEDA), 2020 annual, area-weighted global mean of
+!     monthly zonal means, log-p interpolated to the US Standard pressure grid; 0 above 0.03 hPa
+      DATA AMOLX(1:NumZMD, 137) /&
+     &  2.124E-17, 6.604E-17, 2.595E-16, 5.610E-16, 3.041E-15,          &
+     &  1.859E-13, 7.953E-12, 2.644E-11, 3.305E-09, 7.465E-09,          &
+     &  4.532E-08, 1.674E-07, 3.812E-07, 7.889E-07, 1.323E-06,          &
+     &  2.114E-06, 3.396E-06, 5.275E-06, 7.741E-06, 9.836E-06,          &
+     &  1.157E-05, 1.252E-05, 1.209E-05, 1.167E-05, 1.117E-05,          &
+     &  9.635E-06, 5.561E-06, 1.968E-06, 2.676E-07, 3.136E-08,          &
+     &  2.323E-08, 1.671E-08, 9.928E-09, 4.145E-09, 1.557E-09,          &
+     &  4.486E-10, 1.035E-10, 8.112E-11, 3.986E-11, 1.235E-11,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,          &
+     &  0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/
 
 !     MTFA: no default (no background atmospheric abundance; laboratory/source-only species)
       DATA AMOLX(1:NumZMD, 138) /50*-99./

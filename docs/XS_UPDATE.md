@@ -40,6 +40,10 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
   (2011 global means of heavy PFCs).
 - Existing CLBLM `AMOLX` profiles (columns 5, 6, 11, 20) used as vertical-shape
   templates.
+- CCMI-2022 CESM2-WACCM refD2 r1i1p1f1 monthly zonal means (`AmonZ` brono2, cl2o2,
+  oclo, version v20230407), CEDA, Open Government Licence v3,
+  https://catalogue.ceda.ac.uk/uuid/7b8f6c90cadf443e92fd39fb30f047b0/ (refD1 ends in
+  2018, so refD2, which starts in 2015, provides 2020).
 
 ## 3. Code changes (CLBLM)
 
@@ -48,6 +52,7 @@ minimum pressure, lowest pressure per temperature): `tools/xs_update/hitran_xsc_
 | `0b7bd31` | `MX_XS` 50 -> 150; 95 new ALIAS/XSMASS entries (indices 45-139); new `MX_XS_TEMP=12`, `MX_XS_SPEC=6`; hard-coded `(6,5,MX_XS)`/`(5,MX_XS)` arrays sized from them; FSCDXS reader accepts > 6 temperature files; temp-file suffix `I1,I3.3` |
 | `b9113a9` | `AMOLX` has `MX_XS` columns; 2020 default profiles for 14 long-lived species; -99 = no default; `checkStdXsProfile` stops the scene writer if a default is requested for a molecule without one |
 | `5802d76` | HFC-32 and HFC-23 default profiles rescaled to 2020 |
+| (next) | WACCM 2020 default profiles for OClO, BrONO2, ClOOCl; NO3 no default |
 
 ### FSCDXS format extension
 Columns 1-60 unchanged (`A10,2F10.4,F10.8,I5,5X,I5,A1,4X`). File names occupy
@@ -126,6 +131,18 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
 - HFC-134 (CHF2CHF2): no atmospheric measurements found (only HFC-134a) -> no default.
 - HFC-32 and HFC-23 rescaled to 2020: 24.9 ppt (AGAGE; WMO 2022 gives 23.2 ppt) and
   33.7 ppt.
+- Stratospheric radicals (user choice: WACCM): OClO, BrONO2 and ClOOCl from CESM2-WACCM
+  (CCMI-2022 refD2, 2020): annual, cos(lat)-weighted global mean of the monthly zonal
+  means, fill values (below ground) masked, log-p interpolated onto the CLBLM US Standard
+  pressure grid (`PMATM(:,6)`); 1000 hPa value below 1000 hPa, 0 above the model top
+  (0.03 hPa, ~70 km). Peaks: BrONO2 ~8.7 ppt at ~30 km, ClOOCl ~12 ppt at ~20 km (annual
+  global mean dominated by polar spring), OClO ~1.7 ppt at 20-25 km and a second
+  maximum ~7 ppt at 40-45 km. The upper-stratospheric OClO maximum is present at all
+  latitudes in the model (5-11 ppt at 3 hPa); it is a model feature, not checked
+  against observations. Monthly means mix day and night.
+- NO3: no default. It is not in the CCMI-2022 CESM2-WACCM output (no `no3` variable in
+  any table); it is a nighttime radical with a strong diurnal cycle.
+  (`tools/xs_update/waccm_radicals.py`)
 
 ## 5. Bugs and issues found
 
@@ -165,14 +182,14 @@ HITRAN's current low-pressure ClONO2 (Wagner & Birk) covers only 1260-1320 cm-1.
 ## 6. New molecules
 
 `profile` = default 2020 profile; `pending` = default to be added (short-lived VOCs from
-ATom, stratospheric radicals from a model climatology); `no default` = user must supply
-a profile. Bands/T = number of bands and maximum temperatures per band in the plan;
+ATom); `no default` = user must supply a profile. Totals: 17 profile, 21 pending,
+57 no default. Bands/T = number of bands and maximum temperatures per band in the plan;
 p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported).
 
 | Index | ALIAS 1 | ALIAS 2 | HITRAN name | Formula | Mass | Bands | T | p min | Default |
 |---|---|---|---|---|---|---|---|---|---|
-| 45 | `OCLO` | `CLO2` | Chlorine dioxide | ClO2 | 67.448 | 1 | 5 | 0 | pending |
-| 46 | `NO3` |  | Nitrate radical | O=N=OO | 62.004 | 1 | 1 | 0 | pending |
+| 45 | `OCLO` | `CLO2` | Chlorine dioxide | ClO2 | 67.448 | 1 | 5 | 0 | profile (WACCM) |
+| 46 | `NO3` |  | Nitrate radical | O=N=OO | 62.004 | 1 | 1 | 0 | no default |
 | 47 | `DIOXOLANE` | `C3H6O2` | 1,3-Dioxolane | (CH2)2O2CH2 | 74.079 | 1 | 1 | 750.1 | no default |
 | 48 | `3MEOPHENOL` |  | 3-Methoxyphenol | OHC6H4OCH3 | 124.139 | 2 | 2 | 0.02 | no default |
 | 49 | `4MEOPHENOL` |  | 4-Methoxyphenol | CH3OC6H4OH | 124.139 | 2 | 1 | 0.007 | no default |
@@ -182,7 +199,7 @@ p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported
 | 53 | `GUAIACOL` |  | Guaiacol | C6H4OHOCH3 | 124.139 | 2 | 2 | 0.247 | no default |
 | 54 | `METHANOL` |  | Methanol | CH3OH | 32.042 | 6 | 5 | 0.608 | pending |
 | 55 | `SYRINGOL` |  | Syringol | C6H3OH(OCH3)2 | 154.165 | 2 | 1 | 0.005 | no default |
-| 56 | `BRONO2` |  | Bromine Nitrate | BrON=O=O | 141.908 | 2 | 8 | 0 | pending |
+| 56 | `BRONO2` |  | Bromine Nitrate | BrON=O=O | 141.908 | 2 | 8 | 0 | profile (WACCM) |
 | 57 | `CHCL3` | `CHLOROFORM` | Chloroform | CHCl3 | 119.369 | 3 | 3 | 0 | pending |
 | 58 | `CFC-113a` | `CCL3CF3` | CFC-113a | C(Cl3)C(F3) | 187.366 | 1 | 1 | 2.7 | profile |
 | 59 | `CFC-114a` | `CCL2FCF3` | CFC-114a | C(Cl2F)C(F3) | 170.914 | 1 | 1 | 0 | profile |
@@ -263,7 +280,7 @@ p min = lowest pressure (Torr) among selected files (0 = pure gas / not reported
 | 134 | `IBUTYRONIT` |  | Isobutyronitrile | C4H7N | 69.107 | 3 | 1 | 7.5 | no default |
 | 135 | `4NGUAIACOL` |  | 4-Nitroguaiacol | O2NC6H3(OCH3)OH | 169.136 | 1 | 1 | 0.0016 | no default |
 | 136 | `5NGUAIACOL` |  | 5-Nitroguaiacol | CH3OC6H3(NO2)OH | 169.136 | 1 | 1 | 0.0042 | no default |
-| 137 | `CLOOCL` | `CL2O2` | Chlorine Peroxide | ClOOCl | 102.898 | 1 | 2 | 14.6 | pending |
+| 137 | `CLOOCL` | `CL2O2` | Chlorine Peroxide | ClOOCl | 102.898 | 1 | 2 | 14.6 | profile (WACCM) |
 | 138 | `MTFA` |  | Methyl trifluoroacetate | CF3C(O)OCH3 | 128.049 | 1 | 1 | 0 | no default |
 | 139 | `DMS` | `CH3SCH3` | Dimethyl sulfide | S(CH3)2 | 62.130 | 5 | 3 | 0.278 | pending |
 
@@ -303,8 +320,8 @@ assumed when writing their files.
       1,2-dichloroethane) from ATom merged files (ESPO archive, public; host now
       allowed). CHCl3 and 1,2-DCE 2020 surface values available from AGAGE (8.4 and
       6.7 ppt).
-- [ ] Stratospheric radical defaults (BrONO2, ClOOCl, OClO, NO3): model climatology
-      source to be chosen by the user.
+- [x] Stratospheric radical defaults: OClO, BrONO2, ClOOCl from CESM2-WACCM (2020);
+      NO3 no default (not in the WACCM output).
 - [ ] CLBLM end-to-end test run with new XS molecules and > 6 temperature bands.
 - [ ] Branch is local only; deliver as bundle/patch or push once CLBLM push access is
       approved.
@@ -312,7 +329,8 @@ assumed when writing their files.
 ## 8. Environment changes made for this work
 Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov`,
 `www.csl.noaa.gov`, `espoarchive.nasa.gov`, `daac.ornl.gov`,
-`data.ornldaac.earthdata.nasa.gov`, `urs.earthdata.nasa.gov`.
+`data.ornldaac.earthdata.nasa.gov`, `urs.earthdata.nasa.gov`, `catalogue.ceda.ac.uk`,
+`dap.ceda.ac.uk`, `data.ceda.ac.uk`.
 
 ## 9. Reproduction (`tools/xs_update/`)
 ```
@@ -326,4 +344,5 @@ HITRAN_API_KEY=... python3 build_xs.py headers WORK
 python3 build_xs.py download WORK
 python3 build_xs.py convert WORK clblm_data/spectroscopy/xs XSREPO --dv native
 python3 gen_xsprof.py src/scene_tool/scene_ModelAtm.f90 src/common/clblm_ConstParam.f90
+python3 waccm_radicals.py WACCM_DIR src/scene_tool/scene_ModelAtm.f90 > waccm2020.json
 ```
