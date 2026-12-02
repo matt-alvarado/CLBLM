@@ -181,12 +181,10 @@ test programs (FSCDXS reader with 11-12 temperature lines; AMOLX values for samp
 
 ## 7. Scheduled reminder
 
-A one-time scheduled task "Remind: CLBLM XS HITRAN downloads"
-(`trig_012524oRdJx7qoNJZinmbFnc`) fires **2026-12-02 10:00 US Eastern** into the *old*
-session (`session_01DCjobDXzu2xo7TusE3dhSe`), not into a new one. Its prompt: check
-whether `HITRAN_API_KEY` is visible; if so run the HITRAN downloads; otherwise ask the
-user to restart. If the work has moved to a new session, the user may want that task
-deleted (delete_trigger) or re-pointed.
+The one-time reminder created in the first session (`trig_012524oRdJx7qoNJZinmbFnc`,
+10:00 US Eastern on 2026-12-02) was **deleted** at the user's request when they chose
+to start a new session. No scheduled tasks remain for this work. If the user wants
+reminders again, they prefer 10 am US Eastern.
 
 ---
 

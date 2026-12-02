@@ -384,9 +384,8 @@ Allowed hosts added to the LBLRTM cloud environment: `hitran.org`, `csl.noaa.gov
 signed-URL download host; it dropped off the list when the environment was next
 edited, re-add if more ORNL downloads are needed). Network secret: NASA Earthdata user
 token for `data.ornldaac.earthdata.nasa.gov`. Environment variable: `HITRAN_API_KEY`
-(takes effect after a session restart). Scheduled reminder
-`trig_012524oRdJx7qoNJZinmbFnc` fires 2026-12-02 10:00 US Eastern into the first
-session.
+(takes effect after a session restart). The scheduled reminder
+created in the first session was deleted when the user moved to a new session.
 
 ## 9. Reproduction (`tools/xs_update/`)
 `tools/xs_update/data/` holds the intermediate files, so steps 1-5 need not be re-run.
