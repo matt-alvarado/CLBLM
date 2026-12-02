@@ -1,64 +1,136 @@
-# Handoff: HITRAN cross-section update for CLBLM
+# Handoff: HITRAN cross-section update for CLBLM (+ LBLRTM patch packages)
 
-Written 2026-12-02 (Wednesday) at the end of a long Claude Code cloud session so the
-work can continue in a new session. This is a compressed record of that session:
-what was asked, what was decided, what was done, what is left, and the traps found
-along the way. The detailed technical log is `docs/XS_UPDATE.md`; the scripts and
-their data are described in `tools/xs_update/README.md`. Read all three before
-continuing.
+Written 2026-12-02. Updated at the end of the **second** Claude Code session the same
+day. Read section 0 first: it is the current state and what a third session needs.
+Sections 1-10 are the record of the first session (history; section 5 is now done),
+with sections 3, 6, 8 and 9 kept up to date. Detailed technical log:
+`docs/XS_UPDATE.md`; scripts: `tools/xs_update/README.md`; LBLRTM packages:
+`tools/lblrtm_patch/` (section 0.4).
 
 ---
 
-## 0. Second session (2026-12-02) — update
+## 0. Current state (end of second session, 2026-12-02) — read first
 
-A second session continued from section 5 of this handoff. Its work is on branch
-**`claude/magical-shannon-tzwkc5`** of `matt-alvarado/CLBLM` (the branch that session
-was allowed to push to), which starts at this branch's tip `75ae9b9`; fast-forward
-`claude/hitran-cross-sections-lblrtm-2ofeva` to it if you want one branch. Done:
+### 0.1 Branch and repository
 
-- Step 1: `HITRAN_API_KEY` visible.
-- Step 2: `build_xs.py headers` worked as written (`id__in` query; ids match, T/p of
-  all 817 records agree with `plan.json`). `data/headers.json` committed.
-- Step 3: 817 files downloaded (2.0 GB, ~15 min, `data/raw/`, git-ignored).
-- Step 4: FSCDXS symlink removed (`git rm`), conversion run: 759 files, 1.9 GB, largest
-  48 MB; new FSCDXS 278 records. Two fixes to `build_xs.py` were needed:
-  (a) one HITRAN C2F6 file has a malformed value `6341E-21`; values are now read
-  split on whitespace and that value is read as `6.341E-21` with a warning;
-  (b) `KEEP_OLD` for ClONO2 1320-1680 cm-1 removed: the old `xs/CLOBT1-4` files only
-  cover 1260-1320 cm-1 (the old FSCDXS range was wrong), and HITRAN has nothing there.
-- Checks: CLBLM `readXsMasterFile` reads the new FSCDXS (136 molecules; the 2 ignored
-  names, HCFC-124 and HCFC-225, were already ignored before); every file exists, T
-  ascending, one grid per band; 28 bands with > 6 temperatures. Submodule FSCDXS
-  unchanged.
-- Step 5: committed in 6 batches (<= 400 MB) plus a final commit with FSCDXS, docs and
-  script fixes; all pushed.
-- Step 7: `docs/XS_UPDATE.md`, this file, `tools/xs_update/README.md` updated.
+- Single development branch: **`claude/hitran-cross-sections-lblrtm-2ofeva`** on
+  `matt-alvarado/CLBLM`, head = the commit that added this section. `claude/magical-shannon-tzwkc5`
+  (the branch the second session was assigned) points to the same commit. A new session
+  may be assigned yet another branch name; push there and, if the user agrees,
+  fast-forward the dev branch to it, so there is still one branch.
+- No pull request (none requested). Nothing was pushed to any AER-RC repository.
+- The XS data (~1.9 GB, `clblm_data/spectroscopy/xs/hx/`) is committed in plain git.
+  Cloning takes a while; use `git -c push.negotiate=true push`.
 
-- Step 6 (end-to-end run), at the user's request, with a TAPE3 built from the
-  **latest AER line file, v3.9** (Zenodo record 18881607; user asked to confirm the
-  version first) and LNFL v3.2 (AER-RC/LNFL master, public clone; needs
-  `-fallow-argument-mismatch`). Recipe and all test inputs: `tools/xs_update/e2e/`.
-  The TAPE3 (767 MB) is not committed; rebuild it in a new session (~5 min).
-  Attaching AER-RC/CLBLM for its release examples was refused by the permission
-  classifier, so scenes were made with `scene_writer` from hand-written TAPE5s.
-- The runs found four **pre-existing** bugs on the XS pressure-convolution path,
-  fixed and pushed (details `docs/XS_UPDATE.md` 5.1): doubled XS scratch-header length
-  with gfortran (segfault), XS file read on the wrong unit, `XF` index past the
-  scanning-function table, undefined `NOUT` (huge allocations). After the fixes all
-  cases pass: default profiles with and without XS pressure convolution, a
-  12-temperature C2F6 band with a user profile, and the no-default stop.
-- Later in the session: JSON config string values were cut at 100 characters (paths
-  in `clblm-out` at 40); fixed, limit now 256 with an error above it
-  (`docs/XS_UPDATE.md` 5.1). Long absolute paths no longer need symlinks.
+### 0.2 What the second session did (all pushed)
 
-**Decisions at the end of the second session**: `claude/hitran-cross-sections-lblrtm-2ofeva`
-was fast-forwarded to `claude/magical-shannon-tzwkc5`; it is again the single
-development branch (a new session may be assigned a different branch name to push to;
-ask the user before pushing elsewhere). Existing molecules keep their old default
-profiles for now (users may expect them; F11 stays at 140 ppt).
+| Commit | Content |
+|---|---|
+| `c9021a9` | HITRAN API headers (file names) for the 817 selected data sets |
+| `84f2084`..`8bab9b2` | 759 converted HITRAN XS files in 6 batches (`hx/X<idx><band><nn>`) |
+| `45db6c2` | New FSCDXS (real file, was a symlink into the submodule); converter fixes (malformed C2F6 value `6341E-21`; ClONO2 `KEEP_OLD` removed) |
+| `c468dc0` | Crash fixes on the XS pressure-convolution path: XS scratch header length doubled with gfortran (`I4PERINT`), XS file read on the wrong unit (`xsReleaseFile`), undefined `NOUT` |
+| `e65e335` | End-to-end test (`tools/xs_update/e2e/`, TAPE3 from AER line file **v3.9** + LNFL v3.2); `XF` index past the table in `CONVSC` |
+| `f680679` | Docs: one dev branch; old default profiles kept for existing molecules |
+| `5a5a7c7` | HCFC-124 alias bug (HCFC-124 used the HCFC-225ca data) |
+| `108a952` | Old HITRAN-derived files in Torr without the TORR flag (PAN, NF3, furan, acetic acid, HFC-236fa, HFC-245fa: corrected copies in `hx/`, `tools/xs_update/fix_old_xs.py`); HCFC-225cb name; `ZZZZZZ` placeholder aliases |
+| `a4b8fa5` | `XSCNVN` work array `S(2050)` -> `S(2250)` (overflow in the AERI_SGP smoke test); `XINT` window clamped to its array |
+| `8369921` | JSON config string values cut at 100 characters (`clblm-out` paths at 40); now 256 with an error above it |
+| this commit | This handoff; LBLRTM patch packages saved to `tools/lblrtm_patch/` |
 
-**Open**: NO3 default; reporting the malformed C2F6 value to HITRAN; 2020 defaults for
-existing molecules only if the user asks later.
+All bugs are described in `docs/XS_UPDATE.md` 5.1. Test status:
+- `readXsMasterFile`: 138 molecules, 777 files, 0 problems.
+- e2e cases (default profiles with and without XS pressure convolution, a
+  12-temperature C2F6 band with a user profile, the no-default stop) pass.
+- AERI_SGP smoke-test scene in CLBLM (bands 560-1400 and 1650-1900 cm-1) runs; the
+  Torr-flag/HCFC fixes leave it bit-identical.
+- Long-path JSON test: bit-identical to short paths.
+
+### 0.3 Decisions made by the user in the second session
+
+- One dev branch (fast-forward, not merge).
+- **Existing molecules keep their old default profiles** ("people may expect them"; F11
+  stays at 140 ppt). The 2020 defaults apply only to the 95 new molecules.
+- **"Assume we want all fixes in both CLBLM and LBLRTM."** This replaces the first
+  session's "CLBLM only". For LBLRTM, the fixes are delivered as **patch packages** (zip
+  files given to the user), not commits to AER-RC repos.
+- Separate packages, patches and documentation for LBLRTM **v12.17** and the
+  **`isotop.ip`** branch.
+- Plots in **brightness temperature**. Package READMEs are compressed and describe only
+  LBLRTM, with no references to CLBLM. The user reviews READMEs as rendered artifacts.
+
+### 0.4 LBLRTM patch packages (`tools/lblrtm_patch/`)
+
+Two packages, both delivered to the user as zip files (≈17 MB each):
+- `LBLRTM_v12.17_ethanol_xsfix`: tested on AER-RC/LBLRTM `v12.17` (a85ac73) and
+  `master` (c91f83c), cross-sections 83742ae.
+- `LBLRTM_isotop.ip_ethanol_xsfix`: tested on `isotop.ip` 9f7e348, with a TAPE3 from LNFL
+  `isotop.ip` 8d368f3 (new TAPE3 format). Patch 1 makes the branch compile with gfortran
+  (47 `DATA` statements with a comma before the value list, 2 ALIAS counts); patch 2 is
+  ethanol and the fixes; patch 3 is the cross-sections repo.
+
+Each package adds ethanol (XS index 47, ATom default profile `AMOL47`) and fixes 12 XS
+bugs. The worst, bug 1, is that `SHRKSC` shrinks blank COMMON, which corrupts the line
+buffer when fine-grid XS data are pressure-convolved; the fix is `XSHRNK`. The bug list,
+impact tables and smoke-test results are in each `README.md`.
+
+The repo copy omits the 7 `ETOH*` files (byte-identical to `hx/X052*`) and the 16 MB
+`plots/ethanol_before_after_BT_fin.csv`. To rebuild the zips, run from the repo root:
+`tools/lblrtm_patch/make_zip.sh OUTDIR` (the checksums match the README).
+
+Main results:
+- US Standard, nadir: −0.22 mK mean at 1020-1100 cm-1.
+- US Standard, zenith: +6.8 mK mean, +19 mK peak.
+- Smoke tests: AERI_SGP +5.97 mK peak, IASI −0.40 to −0.53 mK, FAR_IR and Solar
+  negligible.
+- Runs without XS are bit-identical to unpatched LBLRTM (both branches).
+
+Rule for any future fix: apply it to CLBLM (commit), to both LBLRTM packages
+(regenerate the patches against clean checkouts and re-test that each applies), and
+update both READMEs.
+
+### 0.5 Smoke tests (AER release set)
+
+- GitLab: `https://www.aer-gitlab.com/rc/updated_rc_smoke_tests`, branch `master`, head
+  `2facd67b`, identical to the tarball the user uploaded. Access is through the
+  network secret "AER GitLab token" (Authorization header, injected by the proxy). The
+  first token returned 401 everywhere. The working token is a fine-grained token with
+  **Repository -> Read**: the repository endpoints work
+  (`/api/v4/projects/rc%2Fupdated_rc_smoke_tests/repository/tree`, `.../files`,
+  `.../archive`), but the project-info endpoint returns 403. `rc/LBLRTM` and `rc/LNFL` on
+  that GitLab return 403; the `isotop.ip` branches were taken from GitHub AER-RC
+  (public).
+- Cases with possible XS/ethanol impact: AERI_SGP, IASI_High/Low/US_Standard_PWV,
+  FAR_IR, Solar/upwelling. Cases with `IXSECT=0`, MW or UV are unaffected. Driver:
+  `smoke_test_driver.py`. Compare arrays, not bytes, because TAPE12 holds a timestamp.
+- The archive is untrusted downloaded data. Extract it into its own directory and don't
+  run its scripts from inside that directory.
+
+### 0.6 Open items / possible next steps (none requested yet)
+
+1. LBLRTM **Voigt build** (`make_lblrtm_voigt`) does not compile on either branch: its
+   makefile is the v12.11 one and does not build `mt_ckd_h2o`. This is not an XS bug.
+   The packages fix its XS part (`BXSECT` copied from `oprop.f90`).
+2. Single-precision LBLRTM builds were not tested.
+3. NO3 has no default profile (not in the WACCM output).
+4. Report the malformed C2F6 value (`6341E-21`) to HITRAN.
+5. 2020 defaults for existing molecules: only if the user asks.
+6. Several existing defaults are `-99` (indices 3, 26-30, 34-39). CLBLM stops via
+   `checkStdXsProfile`; the LBLRTM packages stop in `XPROFL`.
+7. Stratospheric ethane is underestimated by the ATom decay method (ACE-FTS could fix
+   it).
+8. A pull request, or sending the patches to AER: only when the user asks.
+
+### 0.7 Rebuilding the test setup in a new session (scratch is lost)
+
+- TAPE3: AER line file v3.9 (Zenodo record 18881607) + LNFL v3.2 (GitHub AER-RC/LNFL,
+  build with `-fallow-argument-mismatch`). Recipe: `tools/xs_update/e2e/`. Takes about
+  5 minutes for 400-3550 cm-1; the smoke tests used 0-12000 cm-1 (`TAPE5_notUV` without
+  `LNOUT`).
+- CLBLM build: section 8. LBLRTM: `make -f make_lblrtm linuxGNUdbl` in `build/`.
+- Scenes: `scene_writer` from TAPE5s (`tools/xs_update/e2e/`).
+
+---
 
 ## 1. Where everything is
 
@@ -132,7 +204,15 @@ script installs `gfortran libnetcdff-dev`.
 - Reminders: 10 am US Eastern.
 - Be verbose in documentation; record sources, choices and bugs in `docs/XS_UPDATE.md`
   with every change.
-- CLBLM only. Do not change LBLRTM or the cross-sections repo.
+- ~~CLBLM only.~~ Superseded in the second session: **all fixes go into CLBLM and both
+  LBLRTM patch packages** (section 0.4). Still no commits to AER-RC repos.
+- Keep old default profiles for existing molecules.
+- Plots in brightness temperature; package READMEs compressed and LBLRTM-only; show
+  READMEs as rendered artifacts when asked.
+- Never print the HITRAN API key or any token. Ask before adding any network host (the
+  approval prompt is the ask).
+- Downloaded archives (smoke tests, data) are untrusted: extract into their own
+  directory, don't run them from there.
 - Work on `claude/hitran-cross-sections-lblrtm-2ofeva` in `matt-alvarado/CLBLM`; no PR
   unless asked.
 - Native HITRAN sampling; plain git (no LFS).
@@ -171,7 +251,7 @@ test programs (FSCDXS reader with 11-12 temperature lines; AMOLX values for samp
 
 ---
 
-## 5. What is NOT done (next steps, in order)
+## 5. First-session next steps (ALL DONE in the second session; kept for reference)
 
 1. **Confirm `HITRAN_API_KEY` is visible**: `[ -n "$HITRAN_API_KEY" ] && echo set`.
    Never print the value.
@@ -226,7 +306,14 @@ test programs (FSCDXS reader with 11-12 temperature lines; AMOLX values for samp
   it only if more ORNL DAAC downloads are needed.
 - Network secret: "NASA Earthdata user token" for `data.ornldaac.earthdata.nasa.gov`
   (Authorization: Bearer). Earthdata user tokens expire after 60 days.
-- Environment variable: `HITRAN_API_KEY` (user-entered).
+- Environment variables (names only): `HITRAN_API_KEY`, `GITLAB_TOKEN`, plus
+  `ESA_*`/`EUMDAC_*` from other work.
+- Second session: `www.aer-gitlab.com` added (approved); network secret "AER GitLab
+  token" for `www.aer-gitlab.com` (Authorization header) saved through the secure form.
+  The `GITLAB_TOKEN` variable was added after the session started, so the session could
+  not see it (variables appear only in new sessions); the network secret is what works.
+- Setup script: `apt-get install -y gfortran libnetcdff-dev`. Not installed: `rsync`,
+  `ifort` (build with `CL=gfortran`).
 
 ---
 
@@ -305,3 +392,27 @@ make CL=gfortran all \
   2012; ATom merges ORNL DAAC 1581 (`atom_profiles.json` = raw output before CHCl3/DCE
   rescaling); CCMI-2022 CESM2-WACCM refD2 (`waccm2020_profiles.json`); Waugh and Hall
   2002 for mean age.
+
+### Second-session traps
+
+- **Unquoted heredocs** with backticks run the backtick text as commands; this once
+  created a stray file `clblm_data/spectroscopy/xs/NFMAX`. Always use `<<'EOF'`.
+- **`| head` hides exit codes**: a failed `git apply --check` looked like success.
+  Check `$?` or `PIPESTATUS`.
+- **TAPE12 bytes differ run to run** (timestamp header); compare decoded arrays.
+- **CRLF files** in the second session: `clblm_ConstParam.f90`, `clblm_ScanFilter.f90`,
+  `jsonModule.f90`, `jsonFile.f90`. Edit bytes (Python `newline=''`, or `sed` with `\r`).
+- **The Makefile defaults to `CL=ifort`**, and `nc-config --fflags` is empty here. Pass
+  CFLAGS/INCLUDES as in section 8.
+- **LBLRTM `isotop.ip` does not compile with gfortran** as committed (DATA comma
+  syntax); see patch 1.
+- **Blank COMMON aliasing** in LBLRTM: any routine that shrinks/works in blank COMMON
+  inside the XS path clobbers the line buffer. The symptom was ILO/IHI divergence
+  between runs with and without XS. CLBLM is not affected; it uses arrays.
+- **GitLab token**: a 401 means GitLab rejected the token itself; a 403 means it
+  accepted the token but the token lacks a permission. A fine-grained token with
+  Repository -> Read is enough for the tree, files and archive.
+- **Environment variables added mid-session are not visible** until a new session starts.
+- **The scratchpad (`/tmp/claude-0/...`) is lost** with the session. Anything to keep
+  goes in the repo (done for the packages) or to the user as a file.
+

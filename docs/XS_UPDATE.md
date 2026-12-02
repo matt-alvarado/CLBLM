@@ -309,7 +309,8 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
 
 ### 5.2 Not fixed (pre-existing)
 - LBLRTM `XSFILE(6,5,mx_xs)` with an `NSPECR > 6` check: a 6-band molecule (CH3CN)
-  overflows the band dimension in LBLRTM.
+  overflows the band dimension in LBLRTM. Fixed in the LBLRTM patch packages (limit 5; `tools/lblrtm_patch/`,
+  bug 9); LBLRTM itself is not changed.
 - Several existing default profiles are `-99` placeholders (indices 3, 26-30, 34-39).
 - External: the CCMI-2022 CESM2-WACCM `meanage` output on CEDA is constant at all
   levels (-4.08 yr in refD2 2020, -67.5 yr in refD1 2018), apparently an uncorrected
