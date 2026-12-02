@@ -1186,6 +1186,30 @@ CONTAINS !=================== MODULE CONTAINS ==========================
 
 
 !-----------------------------------------------------------------------
+! Stop if a cross-section molecule has no default (standard) profile.
+! Molecules without a background climatology are stored as -99 in AMOLX;
+! for these the user must supply a profile.
+!-----------------------------------------------------------------------
+   SUBROUTINE checkStdXsProfile( molName, ixs )
+!-----------------------------------------------------------------------
+      USE Module_ConstParam     ,ONLY: MX_XS
+      USE Module_Scn_ModelAtm   ,ONLY: AMOLX
+      IMPLICIT NONE
+      character(*) ,intent(in) :: molName
+      integer      ,intent(in) :: ixs
+
+      if (ixs < 1 .or. ixs > MX_XS) then
+         print *, '--- checkStdXsProfile(): unknown cross-section molecule: ', trim(molName)
+         STOP '--- checkStdXsProfile(): unknown cross-section molecule'
+      endif
+      if (any( AMOLX(:,ixs) < 0. )) then
+         print *, '--- checkStdXsProfile(): no default profile for cross-section molecule ', &
+                  trim(molName), '; supply a user profile (IPRFL=0 / JCHAR other than 1).'
+         STOP '--- checkStdXsProfile(): no default cross-section profile'
+      endif
+   END SUBROUTINE
+
+!-----------------------------------------------------------------------
 ! FOR EACH MOLECULE K FOR WHICH JCHAR(K,ILEV) IS '1', THIS SUBROUTIN
 ! INTERPOLATES THE MIXING RATIO DTMP(K,ILEV) AT THE ALTITUDE Z
 ! FROM THE STANDARD PROFILE IN AMOLX ON THE ALTITUDE GRID ALTX.
@@ -1228,6 +1252,7 @@ CONTAINS !=================== MODULE CONTAINS ==========================
             IF (xPrfl%molUnit(K).EQ.1) THEN !INTERPOLATE MIXING RATIO FROM STANDARD PROFILE
 
                IXINDX = xsMolNum( xPrfl%molID(K) )
+               CALL checkStdXsProfile( xPrfl%molID(K), IXINDX )
 
                A = (altZ-ALTX(iL-1))/(ALTX(iL)-ALTX(iL-1))
                CALL EXPINT( xPrfl%Q(K,iLev),&
@@ -2055,6 +2080,7 @@ CONTAINS !=================== MODULE CONTAINS ==========================
 
          do im = 1,nXMol
             K = xsMolNum( xPrfl%molID(im) )
+            CALL checkStdXsProfile( xPrfl%molID(im), K )
             xPrfl%Q(im,1:nXLev) = AMOLX(1:nXLev,K) !AMOLX are in unit of VOLUME MIXING RATIO (ppmv)
          enddo
          xPrfl%molUnit(1:nXMol) = 10 !VOLUME MIXING RATIO (PPMV)

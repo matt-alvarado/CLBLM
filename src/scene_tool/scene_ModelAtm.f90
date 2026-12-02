@@ -88,6 +88,7 @@
 
 MODULE Module_Scn_ModelAtm
 
+   USE Module_ConstParam, ONLY: MX_XS
    IMPLICIT NONE
    PRIVATE
    PUBLIC :: NumZMD      ,&
@@ -109,7 +110,7 @@ MODULE Module_Scn_ModelAtm
    integer ,PARAMETER :: NumModelAtm = 6
    integer ,PARAMETER :: NumMajorMol = 8  !The 8th is air density
    integer ,PARAMETER :: NumTraceMol = 40 !MXMOL=47=40+7
-   integer ,PARAMETER :: NumXSectMol = 39
+   integer ,PARAMETER :: NumXSectMol = MX_XS
 
    
    CHARACTER(24) ,PARAMETER :: ATMNAM(NumModelAtm) = [&
@@ -1813,4 +1814,485 @@ MODULE Module_Scn_ModelAtm
 !     DATA AMOL39 / ?????? /                                            
       DATA AMOLX(1:NumZMD, 39) /50*-99./
       
+!-----------------------------------------------------------------------
+!  Default profiles for cross-section molecules 40-150 (ppmv), 2020.
+!  Long-lived halogenated species: 2020 global-mean surface mole fraction
+!  times the normalized shape of an existing profile with a comparable
+!  lifetime (CFC-11: col 5, CFC-12: col 6, CF4: col 11, HFC/HCFC: col 20).
+!  -99 = no default profile; a user profile must be supplied (stopped in
+!  the scene writer).
+!-----------------------------------------------------------------------
+!     SF6: no default profile (none in LBLRTM either)
+      DATA AMOLX(1:NumZMD, 40) /50*-99./
+
+!     FURAN: no default profile (none in LBLRTM either)
+      DATA AMOLX(1:NumZMD, 41) /50*-99./
+
+!     ACETICACI: no default profile (none in LBLRTM either)
+      DATA AMOLX(1:NumZMD, 42) /50*-99./
+
+!     GLYCOLALD: no default profile (none in LBLRTM either)
+      DATA AMOLX(1:NumZMD, 43) /50*-99./
+
+!     PROPENE: no default profile (none in LBLRTM either)
+      DATA AMOLX(1:NumZMD, 44) /50*-99./
+
+!     OCLO: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 45) /50*-99./
+
+!     NO3: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 46) /50*-99./
+
+!     DIOXOLANE: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 47) /50*-99./
+
+!     3MEOPHENOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 48) /50*-99./
+
+!     4MEOPHENOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 49) /50*-99./
+
+!     ACETALD: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 50) /50*-99./
+
+!     BUTYLACET: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 51) /50*-99./
+
+!     ETHANOL: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 52) /50*-99./
+
+!     GUAIACOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 53) /50*-99./
+
+!     METHANOL: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 54) /50*-99./
+
+!     SYRINGOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 55) /50*-99./
+
+!     BRONO2: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 56) /50*-99./
+
+!     CHCL3: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 57) /50*-99./
+
+!     CFC-113a: WMO (2022) Table 1-1, UEA/FZJ 2020; shape: CFC-11
+      DATA AMOLX(1:NumZMD, 58) /&
+     &  9.400E-07, 9.400E-07, 9.393E-07, 9.393E-07, 9.387E-07,          &
+     &  9.380E-07, 9.373E-07, 9.373E-07, 9.366E-07, 9.360E-07,          &
+     &  9.346E-07, 9.326E-07, 9.306E-07, 9.185E-07, 9.058E-07,          &
+     &  8.675E-07, 8.285E-07, 7.641E-07, 6.990E-07, 6.188E-07,          &
+     &  5.386E-07, 4.565E-07, 3.744E-07, 3.008E-07, 2.272E-07,          &
+     &  1.712E-07, 6.469E-08, 1.639E-08, 3.728E-09, 6.875E-10,          &
+     &  1.062E-10, 1.302E-11, 2.559E-12, 5.181E-13, 1.064E-13,          &
+     &  2.456E-14, 2.802E-15, 2.326E-16, 2.251E-17, 1.600E-18,          &
+     &  1.399E-19, 9.037E-21, 7.251E-22, 4.095E-23, 2.851E-24,          &
+     &  1.291E-25, 7.453E-27, 3.463E-28, 2.278E-29, 2.510E-30          /
+
+!     CFC-114a: WMO (2022) Table 1-1, UEA/FZJ 2020; shape: CFC-12
+      DATA AMOLX(1:NumZMD, 59) /&
+     &  1.110E-06, 1.110E-06, 1.110E-06, 1.110E-06, 1.109E-06,          &
+     &  1.109E-06, 1.109E-06, 1.108E-06, 1.108E-06, 1.107E-06,          &
+     &  1.107E-06, 1.105E-06, 1.104E-06, 1.096E-06, 1.088E-06,          &
+     &  1.064E-06, 1.039E-06, 9.976E-07, 9.555E-07, 9.028E-07,          &
+     &  8.501E-07, 7.918E-07, 7.331E-07, 6.715E-07, 6.100E-07,          &
+     &  5.471E-07, 3.955E-07, 2.628E-07, 1.618E-07, 9.310E-08,          &
+     &  5.138E-08, 2.781E-08, 1.594E-08, 9.241E-09, 5.462E-09,          &
+     &  3.555E-09, 1.793E-09, 8.408E-10, 3.823E-10, 1.587E-10,          &
+     &  6.382E-11, 2.305E-11, 7.881E-12, 2.274E-12, 5.883E-13,          &
+     &  1.087E-13, 1.683E-14, 1.966E-15, 2.304E-16, 4.066E-17          /
+
+!     E-C10F18: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 60) /50*-99./
+
+!     PFC-218 (C3F8): AGAGE 12-box global mean 2020 (Western et al. 2025); shape: CF4
+      DATA AMOLX(1:NumZMD, 61) /&
+     &  7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07,          &
+     &  7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07,          &
+     &  7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07,          &
+     &  7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07,          &
+     &  7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07, 7.000E-07,          &
+     &  7.000E-07, 7.000E-07, 6.906E-07, 6.711E-07, 6.547E-07,          &
+     &  6.500E-07, 6.500E-07, 6.500E-07, 6.500E-07, 6.275E-07,          &
+     &  5.700E-07, 5.262E-07, 5.000E-07, 4.641E-07, 3.989E-07,          &
+     &  3.492E-07, 3.081E-07, 3.023E-07, 3.000E-07, 3.000E-07,          &
+     &  3.000E-07, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-31-10 (n-C4F10): Droste et al. (2020) Cape Grim end-2017, +9%/8yr to 2020; shape: CF4
+      DATA AMOLX(1:NumZMD, 62) /&
+     &  1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07,          &
+     &  1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07,          &
+     &  1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07,          &
+     &  1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07,          &
+     &  1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07, 1.800E-07,          &
+     &  1.800E-07, 1.800E-07, 1.776E-07, 1.726E-07, 1.684E-07,          &
+     &  1.671E-07, 1.671E-07, 1.671E-07, 1.671E-07, 1.614E-07,          &
+     &  1.466E-07, 1.353E-07, 1.286E-07, 1.193E-07, 1.026E-07,          &
+     &  8.979E-08, 7.923E-08, 7.773E-08, 7.714E-08, 7.714E-08,          &
+     &  7.714E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-318 (c-C4F8): AGAGE 12-box global mean 2020; WMO (2022) Annex; shape: CF4
+      DATA AMOLX(1:NumZMD, 63) /&
+     &  1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06,          &
+     &  1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06,          &
+     &  1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06,          &
+     &  1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06,          &
+     &  1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06, 1.820E-06,          &
+     &  1.820E-06, 1.820E-06, 1.796E-06, 1.745E-06, 1.702E-06,          &
+     &  1.690E-06, 1.690E-06, 1.690E-06, 1.690E-06, 1.631E-06,          &
+     &  1.482E-06, 1.368E-06, 1.300E-06, 1.207E-06, 1.037E-06,          &
+     &  9.079E-07, 8.011E-07, 7.860E-07, 7.800E-07, 7.800E-07,          &
+     &  7.800E-07, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-41-12 (n-C5F12): Droste et al. (2020) end-2017, +6%/8yr to 2020; shape: CF4
+      DATA AMOLX(1:NumZMD, 64) /&
+     &  1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07,          &
+     &  1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07,          &
+     &  1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07,          &
+     &  1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07,          &
+     &  1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07, 1.500E-07,          &
+     &  1.500E-07, 1.500E-07, 1.480E-07, 1.438E-07, 1.403E-07,          &
+     &  1.393E-07, 1.393E-07, 1.393E-07, 1.393E-07, 1.345E-07,          &
+     &  1.221E-07, 1.128E-07, 1.071E-07, 9.945E-08, 8.548E-08,          &
+     &  7.483E-08, 6.602E-08, 6.478E-08, 6.429E-08, 6.429E-08,          &
+     &  6.429E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-51-14 (n-C6F14): WMO (2022) Annex, 2020; shape: CF4
+      DATA AMOLX(1:NumZMD, 65) /&
+     &  2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07,          &
+     &  2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07,          &
+     &  2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07,          &
+     &  2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07,          &
+     &  2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07, 2.200E-07,          &
+     &  2.200E-07, 2.200E-07, 2.170E-07, 2.109E-07, 2.058E-07,          &
+     &  2.043E-07, 2.043E-07, 2.043E-07, 2.043E-07, 1.972E-07,          &
+     &  1.791E-07, 1.654E-07, 1.571E-07, 1.459E-07, 1.254E-07,          &
+     &  1.097E-07, 9.683E-08, 9.501E-08, 9.429E-08, 9.429E-08,          &
+     &  9.429E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-61-16 (n-C7F16): Droste et al. (2020) end-2017, +21%/8yr to 2020; shape: CF4
+      DATA AMOLX(1:NumZMD, 66) /&
+     &  1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07,          &
+     &  1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07,          &
+     &  1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07,          &
+     &  1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07,          &
+     &  1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07, 1.200E-07,          &
+     &  1.200E-07, 1.200E-07, 1.184E-07, 1.150E-07, 1.122E-07,          &
+     &  1.114E-07, 1.114E-07, 1.114E-07, 1.114E-07, 1.076E-07,          &
+     &  9.771E-08, 9.021E-08, 8.571E-08, 7.956E-08, 6.838E-08,          &
+     &  5.986E-08, 5.282E-08, 5.182E-08, 5.143E-08, 5.143E-08,          &
+     &  5.143E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFC-71-18 (n-C8F18): Ivy et al. (2012) 2011 global mean (estimate, emissions ~flat); shape: CF4
+      DATA AMOLX(1:NumZMD, 67) /&
+     &  9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08,          &
+     &  9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08,          &
+     &  9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08,          &
+     &  9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08,          &
+     &  9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08, 9.000E-08,          &
+     &  9.000E-08, 9.000E-08, 8.879E-08, 8.628E-08, 8.418E-08,          &
+     &  8.357E-08, 8.357E-08, 8.357E-08, 8.357E-08, 8.068E-08,          &
+     &  7.329E-08, 6.765E-08, 6.429E-08, 5.967E-08, 5.129E-08,          &
+     &  4.490E-08, 3.961E-08, 3.887E-08, 3.857E-08, 3.857E-08,          &
+     &  3.857E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFMP2ENE: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 68) /50*-99./
+
+!     PFDECALIN: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 69) /50*-99./
+
+!     i-C6F14: Droste et al. (2020) end-2017, +19%/8yr to 2020; shape: CF4
+      DATA AMOLX(1:NumZMD, 70) /&
+     &  7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08,          &
+     &  7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08,          &
+     &  7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08,          &
+     &  7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08,          &
+     &  7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08, 7.000E-08,          &
+     &  7.000E-08, 7.000E-08, 6.906E-08, 6.711E-08, 6.547E-08,          &
+     &  6.500E-08, 6.500E-08, 6.500E-08, 6.500E-08, 6.275E-08,          &
+     &  5.700E-08, 5.262E-08, 5.000E-08, 4.641E-08, 3.989E-08,          &
+     &  3.492E-08, 3.081E-08, 3.023E-08, 3.000E-08, 3.000E-08,          &
+     &  3.000E-08, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00          /
+
+!     PFTBA: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 71) /50*-99./
+
+!     PFPROPMEOH: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 72) /50*-99./
+
+!     CF3OCF2CF3: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 73) /50*-99./
+
+!     HFIP: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 74) /50*-99./
+
+!     TFEAE: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 75) /50*-99./
+
+!     PFPROPANOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 76) /50*-99./
+
+!     HFE-7000ET: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 77) /50*-99./
+
+!     HFBUTANOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 78) /50*-99./
+
+!     TFPROPANOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 79) /50*-99./
+
+!     CF3CH2OH: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 80) /50*-99./
+
+!     CHF2CH2OH: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 81) /50*-99./
+
+!     CH2FCH2OH: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 82) /50*-99./
+
+!     CF3CH2CHO: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 83) /50*-99./
+
+!     TFPROPAN1O: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 84) /50*-99./
+
+!     ALLYLTFA: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 85) /50*-99./
+
+!     FE-E1: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 86) /50*-99./
+
+!     Isoflurane (HCFE-235da2): WMO (2022) Annex, 2020; shape: HFC
+      DATA AMOLX(1:NumZMD, 87) /&
+     &  1.100E-07, 1.091E-07, 1.082E-07, 1.073E-07, 1.064E-07,          &
+     &  1.055E-07, 1.046E-07, 1.038E-07, 1.028E-07, 1.018E-07,          &
+     &  1.007E-07, 1.003E-07, 9.983E-08, 9.843E-08, 9.705E-08,          &
+     &  9.492E-08, 9.285E-08, 8.968E-08, 8.662E-08, 8.204E-08,          &
+     &  7.771E-08, 7.333E-08, 6.921E-08, 6.548E-08, 6.198E-08,          &
+     &  5.917E-08, 5.256E-08, 4.559E-08, 3.879E-08, 3.267E-08,          &
+     &  2.717E-08, 2.273E-08, 1.959E-08, 1.705E-08, 1.597E-08,          &
+     &  1.561E-08, 1.474E-08, 1.460E-08, 1.474E-08, 1.486E-08,          &
+     &  1.499E-08, 1.499E-08, 1.499E-08, 1.486E-08, 1.460E-08,          &
+     &  1.435E-08, 1.435E-08, 1.435E-08, 1.435E-08, 1.435E-08          /
+
+!     HFE-216: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 88) /50*-99./
+
+!     HFE-227ea: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 89) /50*-99./
+
+!     HFE-236ea1: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 90) /50*-99./
+
+!     Desflurane (HFE-236ea2): WMO (2022) Annex, 2020; shape: HFC
+      DATA AMOLX(1:NumZMD, 91) /&
+     &  3.700E-07, 3.669E-07, 3.641E-07, 3.610E-07, 3.579E-07,          &
+     &  3.550E-07, 3.519E-07, 3.491E-07, 3.459E-07, 3.426E-07,          &
+     &  3.386E-07, 3.372E-07, 3.358E-07, 3.311E-07, 3.264E-07,          &
+     &  3.193E-07, 3.123E-07, 3.017E-07, 2.914E-07, 2.760E-07,          &
+     &  2.614E-07, 2.467E-07, 2.328E-07, 2.203E-07, 2.085E-07,          &
+     &  1.990E-07, 1.768E-07, 1.533E-07, 1.305E-07, 1.099E-07,          &
+     &  9.140E-08, 7.646E-08, 6.589E-08, 5.734E-08, 5.371E-08,          &
+     &  5.252E-08, 4.957E-08, 4.911E-08, 4.957E-08, 4.999E-08,          &
+     &  5.041E-08, 5.041E-08, 5.041E-08, 4.999E-08, 4.911E-08,          &
+     &  4.827E-08, 4.827E-08, 4.827E-08, 4.827E-08, 4.827E-08          /
+
+!     HFE-263fb2: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 92) /50*-99./
+
+!     HFE-263m1: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 93) /50*-99./
+
+!     HFE338pcc1: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 94) /50*-99./
+
+!     HFE347mcc3: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 95) /50*-99./
+
+!     HFE347pcf2: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 96) /50*-99./
+
+!     HFE356mec3: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 97) /50*-99./
+
+!     HFE356mmz1: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 98) /50*-99./
+
+!     HFE365mcf3: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 99) /50*-99./
+
+!     HFE-374pcf: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 100) /50*-99./
+
+!     HFE-7100: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 101) /50*-99./
+
+!     HFE-7200: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 102) /50*-99./
+
+!     HFE-7300: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 103) /50*-99./
+
+!     HFE-7500: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 104) /50*-99./
+
+!     HG-10: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 105) /50*-99./
+
+!     PFMP3ONE: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 106) /50*-99./
+
+!     CF3CHO: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 107) /50*-99./
+
+!     VINYLTFA: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 108) /50*-99./
+
+!     T2BUTENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 109) /50*-99./
+
+!     BENZENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 110) /50*-99./
+
+!     BUTANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 111) /50*-99./
+
+!     CYCHEXANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 112) /50*-99./
+
+!     CYCPENTANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 113) /50*-99./
+
+!     ETHANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 114) /50*-99./
+
+!     ISOBUTANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 115) /50*-99./
+
+!     NEOPENTANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 116) /50*-99./
+
+!     PENTANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 117) /50*-99./
+
+!     PROPANE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 118) /50*-99./
+
+!     TOLUENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 119) /50*-99./
+
+!     M-XYLENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 120) /50*-99./
+
+!     O-XYLENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 121) /50*-99./
+
+!     P-XYLENE: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 122) /50*-99./
+
+!     HCFO1233yd: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 123) /50*-99./
+
+!     DCE12: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 124) /50*-99./
+
+!     HCFC-133a: AGAGE 12-box global mean 2020 (Western et al. 2025); shape: HFC
+      DATA AMOLX(1:NumZMD, 125) /&
+     &  4.500E-07, 4.462E-07, 4.428E-07, 4.390E-07, 4.352E-07,          &
+     &  4.318E-07, 4.280E-07, 4.246E-07, 4.207E-07, 4.166E-07,          &
+     &  4.118E-07, 4.101E-07, 4.084E-07, 4.027E-07, 3.970E-07,          &
+     &  3.883E-07, 3.798E-07, 3.669E-07, 3.544E-07, 3.356E-07,          &
+     &  3.179E-07, 3.000E-07, 2.831E-07, 2.679E-07, 2.535E-07,          &
+     &  2.421E-07, 2.150E-07, 1.865E-07, 1.587E-07, 1.337E-07,          &
+     &  1.112E-07, 9.299E-08, 8.013E-08, 6.974E-08, 6.532E-08,          &
+     &  6.387E-08, 6.029E-08, 5.973E-08, 6.029E-08, 6.080E-08,          &
+     &  6.131E-08, 6.131E-08, 6.131E-08, 6.080E-08, 5.973E-08,          &
+     &  5.870E-08, 5.870E-08, 5.870E-08, 5.870E-08, 5.870E-08          /
+
+!     HFO1438ezy: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 126) /50*-99./
+
+!     HFO153-10: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 127) /50*-99./
+
+!     1H-PFHEXAN: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 128) /50*-99./
+
+!     HFC-134: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 129) /50*-99./
+
+!     HFC-236ea: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 130) /50*-99./
+
+!     HFC-245ca: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 131) /50*-99./
+
+!     HFC-43-10mee: AGAGE 12-box global mean 2020 (Western et al. 2025); shape: HFC
+      DATA AMOLX(1:NumZMD, 132) /&
+     &  3.000E-07, 2.975E-07, 2.952E-07, 2.927E-07, 2.902E-07,          &
+     &  2.879E-07, 2.853E-07, 2.830E-07, 2.805E-07, 2.778E-07,          &
+     &  2.745E-07, 2.734E-07, 2.723E-07, 2.684E-07, 2.647E-07,          &
+     &  2.589E-07, 2.532E-07, 2.446E-07, 2.362E-07, 2.237E-07,          &
+     &  2.119E-07, 2.000E-07, 1.887E-07, 1.786E-07, 1.690E-07,          &
+     &  1.614E-07, 1.433E-07, 1.243E-07, 1.058E-07, 8.911E-08,          &
+     &  7.411E-08, 6.199E-08, 5.342E-08, 4.650E-08, 4.354E-08,          &
+     &  4.258E-08, 4.019E-08, 3.982E-08, 4.019E-08, 4.053E-08,          &
+     &  4.087E-08, 4.087E-08, 4.087E-08, 4.053E-08, 3.982E-08,          &
+     &  3.913E-08, 3.913E-08, 3.913E-08, 3.913E-08, 3.913E-08          /
+
+!     CYANOPROPY: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 133) /50*-99./
+
+!     IBUTYRONIT: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 134) /50*-99./
+
+!     4NGUAIACOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 135) /50*-99./
+
+!     5NGUAIACOL: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 136) /50*-99./
+
+!     CLOOCL: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 137) /50*-99./
+
+!     MTFA: no default (no background atmospheric abundance; laboratory/source-only species)
+      DATA AMOLX(1:NumZMD, 138) /50*-99./
+
+!     DMS: no default yet (short-lived/radical; climatology pending)
+      DATA AMOLX(1:NumZMD, 139) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 140) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 141) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 142) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 143) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 144) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 145) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 146) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 147) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 148) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 149) /50*-99./
+
+!     unused slot
+      DATA AMOLX(1:NumZMD, 150) /50*-99./
+
 END MODULE
