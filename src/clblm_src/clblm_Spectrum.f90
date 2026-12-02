@@ -886,11 +886,13 @@ CONTAINS !======================= MODULE CONTAINS ======================
       integer  ,intent(in)    :: N1R3,N2R3
 
       INTEGER  :: I,     IHI, ILO,    J
+      INTEGER  :: NA, JM1, J0, JP1, JP2
       REAL     :: B,     B1,  B2,     C
       REAL     :: CONTI, P,   RECDVA
       REAL(r8) :: VI,    VJ
 
 
+      NA = SIZE(A)
       RECDVA = 1./DVA
       ILO = (V1A+DVA-VFT)/DVR3+1.+ONEMI
       ILO = MAX(ILO,N1R3)
@@ -906,7 +908,14 @@ CONTAINS !======================= MODULE CONTAINS ======================
          B = 0.5*P*(1.-P)
          B1 = B*(1.-P)
          B2 = B*P
-         CONTI = -A(J-1)*B1+A(J)*(1.-C+B2)+A(J+1)*(C+B1)-A(J+2)*B2
+         !The 4-point window J-1..J+2 can leave A at a panel edge (truncated ILO/J:
+         !A(0) was read with the AERI_SGP smoke-test scene). Clamp to A's bounds;
+         !results are unchanged wherever the window is inside A.
+         JM1 = MIN(MAX(J-1,1),NA)
+         J0  = MIN(MAX(J  ,1),NA)
+         JP1 = MIN(MAX(J+1,1),NA)
+         JP2 = MIN(MAX(J+2,1),NA)
+         CONTI = -A(JM1)*B1+A(J0)*(1.-C+B2)+A(JP1)*(C+B1)-A(JP2)*B2
          R3(I) = R3(I)+CONTI*AFACT
    10 END DO
 

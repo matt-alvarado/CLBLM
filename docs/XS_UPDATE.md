@@ -287,6 +287,15 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
 - **Placeholder aliases** (fixed 2026-12-02): `xsMolNum` matched `ZZZZZZ`/`ZZZZZZZZ`
   (placeholder ALIAS entries, e.g. slot 12); now returns -1 for them.
 
+- **XSCNVN work array too small** (fixed 2026-12-02): `S(2050)` holds an XS panel (up to
+  2040 points from XSBINF) after the up to 119 points the `SHRKSC` shrink carries over;
+  `S(2051)` was written with the AERI_SGP smoke-test scene (PAN, 560-1400 cm-1; stops with
+  bounds checking). Now `S(2250)` (same fix as LBLRTM `/XSCONV/`).
+- **XINT read before/after its input array** (fixed 2026-12-02): the 4-point window
+  `A(J-1)..A(J+2)` could leave the array at a panel edge (truncated ILO/J; `A(0)` read in
+  `XSECTM` with the same scene). Indices are now clamped to the array; results are
+  unchanged wherever the window is inside it.
+
 ### 5.2 Not fixed (pre-existing)
 - LBLRTM `XSFILE(6,5,mx_xs)` with an `NSPECR > 6` check: a 6-band molecule (CH3CN)
   overflows the band dimension in LBLRTM.

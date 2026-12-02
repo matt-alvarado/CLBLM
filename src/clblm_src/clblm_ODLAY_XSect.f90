@@ -1600,7 +1600,10 @@ CONTAINS !=====================Module Contians==========================
       real(r8)  :: V1I,V2I
       real      :: DVI
       integer   :: NNI
-      real      :: S(2050),R1(1025),SS(200)
+      ! S holds an XS panel (up to 2040 points from XSBINF) after the NREN (< 120)
+      ! points left over by the SHRKSC shrink: 2050 overflowed (S(2051) seen with the
+      ! AERI_SGP smoke-test scene, PAN 560-1400 cm-1). Same fix as LBLRTM /XSCONV/.
+      real      :: S(2250),R1(1025),SS(200)
       real      :: SUMIN
       real(r8)  :: VFT,VBOT,VTOP
       integer   :: NREN
