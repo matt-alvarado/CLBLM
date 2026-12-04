@@ -311,6 +311,8 @@ XS data to the layer pressure, which the new low-pressure data need on most laye
 - LBLRTM band count (`XSFILE(6,5,mx_xs)`, check `NSPECR > 6`, `NSPECR` never reset): a
   single run reaches at most 5 CH3CN bands, but in a multi-run TAPE5 the count grows each
   run (band-6 overflow in run 2, crash in run 3, where the error `WRITE` itself crashes).
+  Analytic Jacobians (`xs_set`, `IEMIT=3`) add to the same count: repeated Jacobian runs
+  give wrong Jacobians from the 6th run (up to 60 %) and crash in the 7th.
   The old LBLRTM file `xs/CHCNFT2` also has a misaligned header (CH3CN 3882-4574 cm-1
   stops). Fixed in the LBLRTM patch packages (`tools/lblrtm_patch/`, bugs 9, 13, 14:
   `NSPECR` reset, band dimension 6, error `WRITE`, header); LBLRTM itself is not changed.
