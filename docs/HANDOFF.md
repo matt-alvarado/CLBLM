@@ -1,7 +1,8 @@
 # Handoff: HITRAN cross-section update for CLBLM (+ LBLRTM patch packages)
 
-Written 2026-12-02. Updated at the end of the **second** Claude Code session the same
-day. Read section 0 first: it is the current state and what a third session needs.
+Written 2026-12-02. Updated at the end of the **third** Claude Code session
+(2026-12-04). Read section 0 first: it is the current state and what a fourth session
+needs.
 Sections 1-10 are the record of the first session (history; section 5 is now done),
 with sections 3, 6, 8 and 9 kept up to date. Detailed technical log:
 `docs/XS_UPDATE.md`; scripts: `tools/xs_update/README.md`; LBLRTM packages:
@@ -9,13 +10,13 @@ with sections 3, 6, 8 and 9 kept up to date. Detailed technical log:
 
 ---
 
-## 0. Current state (end of second session, 2026-12-02) — read first
+## 0. Current state (end of third session, 2026-12-04) — read first
 
 ### 0.1 Branch and repository
 
 - Single development branch: **`claude/hitran-cross-sections-lblrtm-2ofeva`** on
   `matt-alvarado/CLBLM`, head = the commit that added this section. `claude/magical-shannon-tzwkc5`
-  (the branch the second session was assigned) points to the same commit. A new session
+  (the branch the second and third sessions were assigned) points to the same commit. A new session
   may be assigned yet another branch name; push there and, if the user agrees,
   fast-forward the dev branch to it, so there is still one branch.
 - No pull request (none requested). Nothing was pushed to any AER-RC repository.
@@ -46,6 +47,47 @@ All bugs are described in `docs/XS_UPDATE.md` 5.1. Test status:
   Torr-flag/HCFC fixes leave it bit-identical.
 - Long-path JSON test: bit-identical to short paths.
 
+### 0.2b What the third session did (all pushed; LBLRTM packages only)
+
+The user asked why the packages had changed `STOP ' XSREAD - NSPECR .GT. 5'` and then
+said **"raise it to 6 in both packages"**. They also asked for explanations of the
+`XSCNVN` `S(2250)`/`XSHRNK` change (bug 1 plus the `S` overflow) and the `FSCDXS`
+HCFC-124/225 change. Last request: **"Test the analytic jacobian path"**.
+
+| Commit | Content |
+|---|---|
+| `7ee15d4` | LBLRTM packages: bugs 9, 13, 14 (below), patches regenerated, READMEs ("fourteen bugs"), `docs/XS_UPDATE.md` 5.2 |
+| `c32a367` | READMEs and XS_UPDATE: analytic Jacobian (`xs_set`) test results |
+| this commit | This handoff; test scripts saved to `tools/lblrtm_patch/tests/` |
+
+- **Bug 9.** `NSPECR` (the bands per XS molecule) was set only by `DATA`. Both `XSREAD`
+  and `xs_set` (the analytic Jacobian path, `IEMIT=3`, `NSPCRT=0`) add to it in every run
+  of a TAPE5. The band arrays held 5 bands, but the check allowed 6. Band 6 silently
+  overwrites band 1 of the next selected XS molecule: column-major `X(6,I)` is
+  `X(1,I+1)`. Fix:
+  - reset `NSPECR` in both routines;
+  - band dimension 5 -> 6 in every XS COMMON block (`lblrtm.f90`, `lblatm.f90`,
+    `oprop.f90`, `oprop_voigt.f90`, and `XS_SIZE` in `lblparams.f90` for isotop.ip);
+  - `DATA` counts `300*`/`1800*`;
+  - limit 6, which matches the 6 file slots in an `FSCDXS` record.
+- **Bug 13.** The error `WRITE` for too many bands passed 3 values to a 2-item format, so
+  the program crashed instead of printing the message.
+- **Bug 14.** The `xs/CHCNFT2` header (CH3CN 3882-4574 cm-1) was misaligned, causing a
+  `XSTEMP - XSECTM` stop. Fixed in patch 3 (cross-sections).
+- **Results:**
+  - Single runs, no-XS runs and ethanol runs are bit-identical to before.
+  - A 3-run CH3CN TAPE5: stock overflows silently in run 2 and crashes in run 3. The
+    fixed build's last run is bit-identical to a single run.
+  - Analytic Jacobians (85 files, 800-900 cm-1, F11 + CH3CN): a single run is identical
+    to stock.
+  - Repeated `IEMIT=3` runs: stock is wrong at the 6th run (up to 60 %) and crashes at
+    the 7th. The previous package crashed at the 6th. The fixed builds (v12.17 and
+    isotop.ip) are bit-identical after 4, 6 and 7 runs.
+- CLBLM is not affected and was not changed: it resets the count, has
+  `MX_XS_SPEC = 6`, and its error message is correct.
+- Zips delivered to the user (built with `make_zip.sh`, plus the CSV). The code is
+  unchanged since `7ee15d4`; `c32a367` changed only the READMEs.
+
 ### 0.3 Decisions made by the user in the second session
 
 - One dev branch (fast-forward, not merge).
@@ -70,7 +112,7 @@ Two packages, both delivered to the user as zip files (≈17 MB each):
   ethanol and the fixes; patch 3 is the cross-sections repo.
 
 Each package adds ethanol (XS index 47, ATom default profile `AMOL47`) and fixes 14 XS
-bugs. The worst, bug 1, is that `SHRKSC` shrinks blank COMMON, which corrupts the line
+bugs (9, 13, 14 added in the third session, section 0.2b). The worst, bug 1, is that `SHRKSC` shrinks blank COMMON, which corrupts the line
 buffer when fine-grid XS data are pressure-convolved; the fix is `XSHRNK`. The bug list,
 impact tables and smoke-test results are in each `README.md`.
 
@@ -120,6 +162,11 @@ update both READMEs.
 7. Stratospheric ethane is underestimated by the ATom decay method (ACE-FTS could fix
    it).
 8. A pull request, or sending the patches to AER: only when the user asks.
+9. LBLRTM still reads at most 5 CH3CN bands in one run: the `XSREAD` window is
+   V1-25..V2+25, and `OPPATH` stops if V2-V1 > 2020. That is by design, not a bug.
+10. Not tested: stock isotop.ip with 6 repeated Jacobian runs (assumed to behave like
+    stock v12.17; same code). The Voigt and single-precision builds were not tested with
+    multiple runs.
 
 ### 0.7 Rebuilding the test setup in a new session (scratch is lost)
 
@@ -129,6 +176,13 @@ update both READMEs.
   `LNOUT`).
 - CLBLM build: section 8. LBLRTM: `make -f make_lblrtm linuxGNUdbl` in `build/`.
 - Scenes: `scene_writer` from TAPE5s (`tools/xs_update/e2e/`).
+- LBLRTM band-count and Jacobian tests: `tools/lblrtm_patch/tests/` (README there lists
+  the scratch layout: builds in `b6b/bin`, `xsrepo`, TAPE3s). The builds compare
+  three versions: the new package, the previous package, and stock (worktrees, then
+  `git apply` of the patch).
+  - v12.17 needs the `aer_rt_utils/*.f90` sources copied in: the `util_*` symlinks
+    point into a submodule that is not checked out.
+  - A fresh clone of AER-RC/LBLRTM may lack the `v12.17` tag. Check out `a85ac73`.
 
 ---
 
@@ -413,6 +467,17 @@ make CL=gfortran all \
   accepted the token but the token lacks a permission. A fine-grained token with
   Repository -> Read is enough for the tree, files and archive.
 - **Environment variables added mid-session are not visible** until a new session starts.
+- **Multi-run TAPE5s** (several runs before `%%%%%`) expose state kept between runs in
+  LBLRTM: COMMON blocks set only by `DATA` are never reset. Test any XS change with a
+  multi-run TAPE5 and compare the last run with a single run.
+- **Silent overflows**: a gfortran build without `-fcheck=bounds` silently overwrites the
+  neighbouring column. Stock LBLRTM ran with no error and gave Jacobians up to 60 % wrong.
+- **Analytic Jacobians** take 3 TAPE5 steps (see `tools/lblrtm_patch/tests/README.md`).
+  - Step 3 needs `IHIRAC=1, ILBLF4=1`; otherwise TAPE10 is empty.
+  - Step 3 needs `IOD=3`; otherwise "End of KFILE 10" / `STOP tderiv_dn`.
+  - The `AJ/` directory must exist before the run.
+- **Opaque spectral regions hide XS effects** (CH3CN near 3890 cm-1). Test at a window
+  (4340-4370 cm-1).
 - **The scratchpad (`/tmp/claude-0/...`) is lost** with the session. Anything to keep
   goes in the repo (done for the packages) or to the user as a file.
 
