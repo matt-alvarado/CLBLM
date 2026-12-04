@@ -1,7 +1,31 @@
 diff --git a/src/lblatm.f90 b/src/lblatm.f90
-index 773b1d3..6d26ab6 100644
+index 773b1d3..dc6f68f 100644
 --- a/src/lblatm.f90
 +++ b/src/lblatm.f90
+@@ -6407,10 +6407,10 @@ SUBROUTINE XAMNTS (XV1,XV2)
+ !     XSNAME=NAMES, ALIAS=ALIASES OF THE CROSS-SECTION MOLECULES
+ !
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+-   COMMON /XSECTF/ XSFILE(6,5,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+ !
+ !     AMOLX(L,I)=MIXING RATIO (PPMV) OF THE I'TH MOLECULE FOR THE L'TH
+@@ -6912,7 +6912,7 @@ SUBROUTINE XPROFL (IPRFL)
+ !     XSNAME=NAMES, ALIAS=ALIASES OF THE CROSS-SECTION MOLECULES
+ !
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+-   COMMON /XSECTF/ XSFILE(6,5,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
++   COMMON /XSECTF/ XSFILE(6,6,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
+ !
+ !     AMOLX(L,I)=MIXING RATIO (PPMV) OF THE I'TH MOLECULE FOR THE L'TH
+ !     LEVEL, ALTX(L)= ALTITUDE OF THE L'TH LEVEL, LAYXMX LEVELS MAX
 @@ -6948,6 +6948,18 @@ SUBROUTINE XPROFL (IPRFL)
              DENX(K,L) = AMOLX(L,IXINDX(K))
  20       CONTINUE
@@ -31,6 +55,15 @@ index 773b1d3..6d26ab6 100644
  900 FORMAT (/,' READING IN A PROFILE FOR THE CROSS-SECTION',          &
     &        ' MOLECULES')
  905 FORMAT (2I5,A)
+@@ -7137,7 +7152,7 @@ SUBROUTINE XTRACT (ILEV,DTMP,JCHAR,Z)
+ !     XSNAME=NAMES, ALIAS=ALIASES OF THE CROSS-SECTION MOLECULES
+ !
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+-   COMMON /XSECTF/ XSFILE(6,5,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
++   COMMON /XSECTF/ XSFILE(6,6,MX_XS),XSNAME(MX_XS),ALIAS(4,MX_XS)
+ !
+ !     AMOLX(L,I)=MIXING RATIO (PPMV) OF THE I'TH MOLECULE FOR THE L'TH
+ !     LEVEL, ALTX(L)= ALTITUDE OF THE L'TH LEVEL, LAYXMX LEVELS MAX
 @@ -7853,8 +7868,22 @@ BLOCK DATA XMLATM
     &  0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00, 0.000e+00,          &
     &  MXZ50*0.0/
@@ -55,8 +88,66 @@ index 773b1d3..6d26ab6 100644
     &  MXZ50*0.0/
     !
     DATA AMOL48 /                                                     &
+diff --git a/src/lblparams.f90 b/src/lblparams.f90
+index a6de6ad..edc28ab 100644
+--- a/src/lblparams.f90
++++ b/src/lblparams.f90
+@@ -45,7 +45,7 @@ MODULE lblparams   ! Parameters for array dimensions in lblrtm
+    integer, parameter :: MXSPC=5
+ !
+    integer, parameter :: MXFSC=600, MXLAY=MXFSC+3, MX_XS=50
+-   integer, parameter :: XS_SIZE = 6*5*MX_XS
++   integer, parameter :: XS_SIZE = 6*6*MX_XS
+ 
+    integer, parameter :: MXZMD=7000, MXPDIM=MXLAY+MXZMD
+    integer, parameter :: IM2=MXPDIM-2, MXTRAC=41
+diff --git a/src/lblrtm.f90 b/src/lblrtm.f90
+index 9882f5c..3c9ea7e 100644
+--- a/src/lblrtm.f90
++++ b/src/lblrtm.f90
+@@ -2046,9 +2046,9 @@ end subroutine EXPINT
+       COMMON /FILHD1/ XI1(10),SECAN1,PAV1,TAV1,HMOLI1(60),XALT1(4),     &
+      &                W1(60),PDL,PDU,TDL,TDU,Wbrd1 ,D1 ,VD1,VD2,TBOUN1, &
+      &                EMISI1,FSCDI1(17),NMO1,LAYHD1,YD1,Y1D(10),LSTWDD  
+-      COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-     &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-     &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++      COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++     &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++     &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+      &                NUMXS,IXSBIN                                      
+       COMMON /BNDPRP/ TMPBND,BNDEMI(3),BNDRFL(3),IBPROP,surf_refl,pad_3,&
+      &                angle_path,secant_diffuse,secant_path,diffuse_fac 
+@@ -4116,9 +4116,9 @@ end subroutine XLAYER
+ !     COMMON BLOCKS AND PARAMETERS FOR THE PROFILES AND DENSITIES       
+ !     FOR THE CROSS-SECTION MOLECULES.                                  
+ !                                                                       
+-      COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-     &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-     &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++      COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++     &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++     &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+      &                NUMXS,IXSBIN                                      
+ !                                                                       
+       COMMON /MANE/ P0,TEMP0,NLAYRS,DVXM,H2OSLF,WTOT,ALBAR,ADBAR,AVBAR, &
+@@ -4542,10 +4542,10 @@ end subroutine OPPATH
+ !     FOR THE CROSS-SECTION MOLECULES.                                  
+ !                                                                       
+       CHARACTER*10 XSFILE,XSNAME,ALIAS 
+-      COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs) 
+-      COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-     &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-     &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++      COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs) 
++      COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++     &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++     &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+      &                NUMXS,IXSBIN                                      
+       COMMON /IODFLG/ DVOUT 
+ !                                                                       
 diff --git a/src/oprop.f90 b/src/oprop.f90
-index ca4c816..612f7ac 100644
+index ca4c816..cf21692 100644
 --- a/src/oprop.f90
 +++ b/src/oprop.f90
 @@ -2215,7 +2215,14 @@ SUBROUTINE XINT (V1A,V2A,DVA,A,AFACT,VFT,DVR3,R3,N1R3,N2R3)
@@ -75,6 +166,21 @@ index ca4c816..612f7ac 100644
        R3(I) = R3(I)+CONTI*AFACT
  10 END DO
  !
+@@ -4191,10 +4198,10 @@ SUBROUTINE XSREAD (XV1,XV2)
+ !
+ !%%%%%LINUX_PGI90 (-i8)%%%%%      integer*4 iostat
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,XNAME,XFILS(6),BLANK
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+ !
+    DIMENSION IXFLG(mx_xs)
 @@ -4238,6 +4245,9 @@ SUBROUTINE XSREAD (XV1,XV2)
  !     NAME MUST BE ALL IN CAPS.
  !
@@ -85,7 +191,7 @@ index ca4c816..612f7ac 100644
        DO 20 J = 1, IXMAX
           IF ((XSNAME(I).EQ.ALIAS(1,J)) .OR. (XSNAME(I).EQ.ALIAS(2,J))&
              .OR. (XSNAME(I).EQ.ALIAS(3,J)) .OR. (XSNAME(I).EQ.ALIAS(4,J)&
-@@ -4249,7 +4259,7 @@ SUBROUTINE XSREAD (XV1,XV2)
+@@ -4249,11 +4259,12 @@ SUBROUTINE XSREAD (XV1,XV2)
  !
  !         NO MATCH FOUND
  !
@@ -94,28 +200,40 @@ index ca4c816..612f7ac 100644
        STOP 'STOPPED IN XSREAD'
  !
  30    CONTINUE
-@@ -4287,9 +4297,9 @@ SUBROUTINE XSREAD (XV1,XV2)
-          IXFLG(I) = 1
+       IXFLG(I) = 0
++      NSPECR(I) = 0
+ 40 END DO
+ !
+ !     READ IN "CROSS SECTION" MASTER FILE FSCDXS
+@@ -4288,7 +4299,7 @@ SUBROUTINE XSREAD (XV1,XV2)
           IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
              NSPECR(I) = NSPECR(I)+1
--            IF (NSPECR(I).GT.6) THEN
-+            IF (NSPECR(I).GT.5) THEN
-                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
--               STOP ' XSREAD - NSPECR .GT. 6'
-+               STOP ' XSREAD - NSPECR .GT. 5'
+             IF (NSPECR(I).GT.6) THEN
+-               WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
++               WRITE (IPR,920) XSNAME(I),NSPECR(I)
+                STOP ' XSREAD - NSPECR .GT. 6'
              ENDIF
              IXFORM(NSPECR(I),I) = 91
-             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
-@@ -4333,7 +4343,7 @@ SUBROUTINE XSREAD (XV1,XV2)
- 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
- 920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SECLECTED -',A10,  &
-    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
--   &        ' MAXIMUM ALLOWED IS 6 *******',/)
-+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
- 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
-    &        ' FILE FSCDXS *******',/)
+@@ -4349,12 +4360,12 @@ BLOCK DATA BXSECT
+ !**            (NOTE: ALL NAMES ARE LEFT-JUSTIFIED)
  !
-@@ -4368,12 +4378,12 @@ BLOCK DATA BXSECT
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+    COMMON /XSECTS/ JINPUT,NMODES,NPANEL,NDUM,V1XS,V2XS,DVXS,NPTSXS
+ !
+@@ -4368,12 +4379,12 @@ BLOCK DATA BXSECT
     &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &  ! 13 - 16
     &    'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &  ! 17 - 20
     &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &  ! 21 - 24
@@ -130,7 +248,7 @@ index ca4c816..612f7ac 100644
     DATA (ALIAS(2,I),I=1,mx_xs)/                                      &
     &    'CLNO3     ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
     &    'CFCL3     ', 'CF2CL2    ', 'C2F4CL2   ', 'C2F3CL3   ',       &
-@@ -4385,13 +4395,13 @@ BLOCK DATA BXSECT
+@@ -4385,13 +4396,13 @@ BLOCK DATA BXSECT
     &    'HCFC-225ca', 'HCFC-225cb', ' ZZZZZZZZ ', 'C5H8      ',       &
     &    'HFC-23    ', 'BRO       ', ' ZZZZZZZZ ', 'HFC-236fa ',       &
     &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
@@ -146,7 +264,7 @@ index ca4c816..612f7ac 100644
     DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
     &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
     &    'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
-@@ -4415,7 +4425,7 @@ BLOCK DATA BXSECT
+@@ -4415,7 +4426,7 @@ BLOCK DATA BXSECT
     &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &  ! 33 - 36
     &     134.05     ,  71.00      ,  138.01     ,  146.06     ,       &  ! 37 - 40
     &      68.075    ,  60.052     ,   60.052    ,   42.081    ,       &  ! 41 - 44
@@ -155,36 +273,106 @@ index ca4c816..612f7ac 100644
  
  !  OClO, ACETICACID, GLYCOLALDE, PROPENE  weights are from 
  !  https://en.wikipedia.org/wiki/Chlorine_dioxide
-@@ -4423,6 +4433,7 @@ BLOCK DATA BXSECT
+@@ -4423,11 +4434,12 @@ BLOCK DATA BXSECT
  !  https://en.wikipedia.org/wiki/Glycolaldehyde
  !  https://en.wikipedia.org/wiki/Propene
  !  https://en.wikipedia.org/wiki/Nitrate
 +!  Ethanol (47): C2H5OH, 46.069 g/mol (CH3CH2OH; HITRAN cross sections, see FSCDXS)
  ! 
- !  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
-    DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
-@@ -4558,9 +4569,9 @@ subroutine xs_set (v1,v2)
-          IXFLG(I) = 1
+-!  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
+-   DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
++!  ATTENTION if mx_xs is changed then 300 has to be replaced with mx_xs*6 (6 bands per molecule)
++   DATA V1FX / 300*0.0 /,V2FX / 300*0.0 /,DVFX / 300*0.0 /,          &
+    &     WXM / mx_xs*0.0 /
+-   DATA NTEMPF / 250*0 /,NSPECR / mx_xs*0 /,IXFORM / 250*0 /,        &
++   DATA NTEMPF / 300*0 /,NSPECR / mx_xs*0 /,IXFORM / 300*0 /,        &
+    &     NUMXS / 0 /
+ !
+ end block data BXSECT
+@@ -4503,10 +4515,10 @@ subroutine xs_set (v1,v2)
+ !
+ !%%%%%LINUX_PGI90 (-i8)%%%%%      integer*4 iostat
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,XNAME,XFILS(6),BLANK
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+ !
+    DIMENSION IXFLG(mx_xs)
+@@ -4526,6 +4538,7 @@ subroutine xs_set (v1,v2)
+ 
+    xv1 = v1
+    xv2 = v2
++   NSPECR(1:IXMOLS) = 0
+ !
+ !     READ IN "CROSS SECTION" MASTER FILE FSCDXS
+ !
+@@ -4559,7 +4572,7 @@ subroutine xs_set (v1,v2)
           IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
              NSPECR(I) = NSPECR(I)+1
--            IF (NSPECR(I).GT.6) THEN
-+            IF (NSPECR(I).GT.5) THEN
-                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
--               STOP ' XSREAD - NSPECR .GT. 6'
-+               STOP ' XSREAD - NSPECR .GT. 5'
+             IF (NSPECR(I).GT.6) THEN
+-               WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
++               WRITE (IPR,920) XSNAME(I),NSPECR(I)
+                STOP ' XSREAD - NSPECR .GT. 6'
              ENDIF
              IXFORM(NSPECR(I),I) = 91
-             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
-@@ -4604,7 +4615,7 @@ subroutine xs_set (v1,v2)
- 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
- 920 FORMAT (/,'******* ERROR IN xs_set ** MOLECULE SECLECTED -',A10,  &
-    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
--   &        ' MAXIMUM ALLOWED IS 6 *******',/)
-+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
- 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
-    &        ' FILE FSCDXS *******',/)
+@@ -4653,17 +4666,17 @@ SUBROUTINE XSECTM (IFST,IR4)
+    &              NLNGTH,KFILE,KPANEL,LINFIL,NFILE,IAFIL,IEXFIL,      &
+    &              NLTEFL,LNFIL4,LNGTH4
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    COMMON /XSECTS/ JINPUT,NMODES,NPANEL,NDUM,V1XS,V2XS,DVXS,NPTSXS
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+    CHARACTER HEADT1*100
+@@ -5095,16 +5108,16 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+    COMMON /PXSHDR/ V1PX,V2PX,DVPX,NLIMPX,RBX(2050)
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /FLFORM/ CFORM
  !
-@@ -5156,6 +5167,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,SOURCE(3),CTORR
+@@ -5156,6 +5169,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
           XSFIL1 = XSTMP//XSNUM
        ENDIF
  !
@@ -192,7 +380,7 @@ index ca4c816..612f7ac 100644
        INQUIRE (FILE=XSFIL1,OPENED=OP)
        INQUIRE (UNIT=IFILE,OPENED=OPCL)
        IF (.NOT.OP.AND.OPCL) CLOSE (IFILE)
-@@ -5174,6 +5186,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+@@ -5174,6 +5188,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
        IF (NXMODE.EQ.2) THEN
           XSFIL2 = XSFILE(NT2,NS,NI)
  !
@@ -200,7 +388,51 @@ index ca4c816..612f7ac 100644
           INQUIRE (FILE=XSFIL2,OPENED=OP)
           INQUIRE (UNIT=JFILE,OPENED=OPCL)
           IF (.NOT.OP.AND.OPCL) CLOSE (JFILE)
-@@ -5600,6 +5613,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+@@ -5418,13 +5433,13 @@ SUBROUTINE XSNTMP (NI,NS,NT1,NT2,NMODE)
+ 
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+ !
+    EQUIVALENCE (JRAD,FSCDID(9))
+@@ -5521,15 +5536,15 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+ !
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+    COMMON /FLFORM/ CFORM
+ !
+@@ -5600,6 +5615,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
  !
  !     OPEN FILE AND SET FILHDR
  !
@@ -208,7 +440,7 @@ index ca4c816..612f7ac 100644
     INQUIRE (FILE='TMPXBIN',OPENED=OP)
     INQUIRE (UNIT=IFILEO,OPENED=OPCL)
     IF (.NOT.OP) THEN
-@@ -5692,6 +5706,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+@@ -5692,6 +5708,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
     WRITE (XSNUM,'(I1,I2.2)') NS,NI
     XSFIL = XSTMP//XSNUM
  !
@@ -216,7 +448,7 @@ index ca4c816..612f7ac 100644
     INQUIRE (FILE=XSFIL,OPENED=OP)
     INQUIRE (UNIT=JFILEO,OPENED=OPCL)
     IF (.NOT.OP.AND.OPCL) CLOSE (JFILEO)
-@@ -5719,7 +5734,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
+@@ -5719,7 +5736,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
  !
  !     DRIVER FOR CONVOLVING SPECTRUM WITH INSTRUMENTAL SCANNING FUNCTIO
  !
@@ -225,7 +457,7 @@ index ca4c816..612f7ac 100644
  !
     CHARACTER*8      XID,       HMOLID,      YID
     Real*8               SECANT,       XALTZ
-@@ -5835,7 +5850,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
+@@ -5835,7 +5852,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
     TIMRDF = TIMRDF+TIME-TIME0
  !
     IF (IEOFSC.LE.0) GO TO 40
@@ -234,7 +466,18 @@ index ca4c816..612f7ac 100644
  !
  !     SHRKSC MAY SHRINK (COMPRESS) THE DATA;
  !     DVI IS MODIFIED ACCORDINGLY
-@@ -11891,3 +11906,136 @@ SUBROUTINE AtoB(aa,bb,A,B,npt)
+@@ -5883,8 +5900,8 @@ SUBROUTINE PNLCNV (R1,JFILE,SUMR,NPTS,NS,NI)
+    COMMON /CONTRL/ IEOFSC,IPANEL,ISTOP,IDATA,JVAR,JABS
+    COMMON /XTIME/ TIME,TIMRDF,TIMCNV,TIMPNL,tdum(8)
+    COMMON /SPANEL/ V1P,V2P,DV,NLIM
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+    CHARACTER HEADT1*100
+    DIMENSION PNLHDR(2)
+@@ -11891,3 +11908,136 @@ SUBROUTINE AtoB(aa,bb,A,B,npt)
  !
     RETURN
  end subroutine AtoB
@@ -372,7 +615,7 @@ index ca4c816..612f7ac 100644
 +!
 +end subroutine XSHRNK
 diff --git a/src/oprop_voigt.f90 b/src/oprop_voigt.f90
-index 9b19710..5977c33 100644
+index 9b19710..9de3ed5 100644
 --- a/src/oprop_voigt.f90
 +++ b/src/oprop_voigt.f90
 @@ -2186,7 +2186,14 @@ SUBROUTINE XINT (V1A,V2A,DVA,A,AFACT,VFT,DVR3,R3,N1R3,N2R3)
@@ -391,6 +634,21 @@ index 9b19710..5977c33 100644
        R3(I) = R3(I)+CONTI*AFACT
  10 END DO
  !
+@@ -4148,10 +4155,10 @@ SUBROUTINE XSREAD (XV1,XV2)
+ !
+ !%%%%%LINUX_PGI90 (-i8)%%%%%      integer*4 iostat
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,XNAME,XFILS(6),BLANK
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+ !
+    DIMENSION IXFLG(mx_xs)
 @@ -4195,6 +4202,9 @@ SUBROUTINE XSREAD (XV1,XV2)
  !     NAME MUST BE ALL IN CAPS.
  !
@@ -401,7 +659,7 @@ index 9b19710..5977c33 100644
        DO 20 J = 1, IXMAX
           IF ((XSNAME(I).EQ.ALIAS(1,J)) .OR. (XSNAME(I).EQ.ALIAS(2,J))&
              .OR. (XSNAME(I).EQ.ALIAS(3,J)) .OR. (XSNAME(I).EQ.ALIAS(4,J)&
-@@ -4206,7 +4216,7 @@ SUBROUTINE XSREAD (XV1,XV2)
+@@ -4206,11 +4216,12 @@ SUBROUTINE XSREAD (XV1,XV2)
  !
  !         NO MATCH FOUND
  !
@@ -410,28 +668,40 @@ index 9b19710..5977c33 100644
        STOP 'STOPPED IN XSREAD'
  !
  30    CONTINUE
-@@ -4244,9 +4254,9 @@ SUBROUTINE XSREAD (XV1,XV2)
-          IXFLG(I) = 1
+       IXFLG(I) = 0
++      NSPECR(I) = 0
+ 40 END DO
+ !
+ !     READ IN "CROSS SECTION" MASTER FILE FSCDXS
+@@ -4245,7 +4256,7 @@ SUBROUTINE XSREAD (XV1,XV2)
           IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
              NSPECR(I) = NSPECR(I)+1
--            IF (NSPECR(I).GT.6) THEN
-+            IF (NSPECR(I).GT.5) THEN
-                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
--               STOP ' XSREAD - NSPECR .GT. 6'
-+               STOP ' XSREAD - NSPECR .GT. 5'
+             IF (NSPECR(I).GT.6) THEN
+-               WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
++               WRITE (IPR,920) XSNAME(I),NSPECR(I)
+                STOP ' XSREAD - NSPECR .GT. 6'
              ENDIF
              IXFORM(NSPECR(I),I) = 91
-             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
-@@ -4290,7 +4300,7 @@ SUBROUTINE XSREAD (XV1,XV2)
- 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
- 920 FORMAT (/,'******* ERROR IN XSREAD ** MOLECULE SECLECTED -',A10,  &
-    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
--   &        ' MAXIMUM ALLOWED IS 6 *******',/)
-+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
- 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
-    &        ' FILE FSCDXS *******',/)
+@@ -4306,12 +4317,12 @@ BLOCK DATA BXSECT
+ !**            (NOTE: ALL NAMES ARE LEFT-JUSTIFIED)
  !
-@@ -4325,12 +4335,12 @@ BLOCK DATA BXSECT
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+    COMMON /XSECTS/ JINPUT,NMODES,NPANEL,NDUM,V1XS,V2XS,DVXS,NPTSXS
+ !
+@@ -4325,12 +4336,12 @@ BLOCK DATA BXSECT
     &    'CCLF3     ', 'C2CLF5    ', 'NO2       ', 'PAN       ',       &  ! 13 - 16
     &    'ACET      ', 'CH3CN     ', 'CHF2CF3   ', 'CFH2CF3   ',       &  ! 17 - 20
     &    'CF3CH3    ', 'CH3CHF2   ', 'CH2F2     ', 'CCl2FCH3  ',       &  ! 21 - 24
@@ -446,7 +716,7 @@ index 9b19710..5977c33 100644
     DATA (ALIAS(2,I),I=1,mx_xs)/                                      &
     &    'CLNO3     ', ' ZZZZZZZZ ', 'CFC21     ', ' ZZZZZZZZ ',       &
     &    'CFCL3     ', 'CF2CL2    ', 'C2F4CL2   ', 'C2F3CL3   ',       &
-@@ -4342,13 +4352,13 @@ BLOCK DATA BXSECT
+@@ -4342,13 +4353,13 @@ BLOCK DATA BXSECT
     &    'HCFC-225ca', 'HCFC-225cb', ' ZZZZZZZZ ', 'C5H8      ',       &
     &    'HFC-23    ', 'BRO       ', ' ZZZZZZZZ ', 'HFC-236fa ',       &
     &    'HFC-245fa ', ' ZZZZZZZZ ', ' ZZZZZZZZ ', ' ZZZZZZZZ ',       &
@@ -462,7 +732,7 @@ index 9b19710..5977c33 100644
     DATA (ALIAS(4,I),I=1,mx_xs)/                                      &
     &    ' ZZZZZZZZ ', ' ZZZZZZZZ ', 'F21       ', ' ZZZZZZZZ ',       &
     &    'F11       ', 'F12       ', 'F114      ', 'F113      ',       &
-@@ -4372,7 +4382,7 @@ BLOCK DATA BXSECT
+@@ -4372,7 +4383,7 @@ BLOCK DATA BXSECT
     &      70.01     ,  95.903     ,   30.026    ,  152.039    ,       &  ! 33 - 36
     &     134.05     ,  71.00      ,  138.01     ,  146.06     ,       &  ! 37 - 40
     &      68.075    ,  60.052     ,   60.052    ,   42.081    ,       &  ! 41 - 44
@@ -471,36 +741,106 @@ index 9b19710..5977c33 100644
  
  !  OClO, ACETICACID, GLYCOLALDE, PROPENE  weights are from 
  !  https://en.wikipedia.org/wiki/Chlorine_dioxide
-@@ -4380,6 +4390,7 @@ BLOCK DATA BXSECT
+@@ -4380,11 +4391,12 @@ BLOCK DATA BXSECT
  !  https://en.wikipedia.org/wiki/Glycolaldehyde
  !  https://en.wikipedia.org/wiki/Propene
  !  https://en.wikipedia.org/wiki/Nitrate
 +!  Ethanol (47): C2H5OH, 46.069 g/mol (CH3CH2OH; HITRAN cross sections, see FSCDXS)
  ! 
- !  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
-    DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
-@@ -4515,9 +4526,9 @@ subroutine xs_set (v1,v2)
-          IXFLG(I) = 1
+-!  ATTENTION if mx_xs is changed then 250 has to be replaced with mx_xs*5
+-   DATA V1FX / 250*0.0 /,V2FX / 250*0.0 /,DVFX / 250*0.0 /,          &
++!  ATTENTION if mx_xs is changed then 300 has to be replaced with mx_xs*6 (6 bands per molecule)
++   DATA V1FX / 300*0.0 /,V2FX / 300*0.0 /,DVFX / 300*0.0 /,          &
+    &     WXM / mx_xs*0.0 /
+-   DATA NTEMPF / 250*0 /,NSPECR / mx_xs*0 /,IXFORM / 250*0 /,        &
++   DATA NTEMPF / 300*0 /,NSPECR / mx_xs*0 /,IXFORM / 300*0 /,        &
+    &     NUMXS / 0 /
+ !
+ end block data BXSECT
+@@ -4460,10 +4472,10 @@ subroutine xs_set (v1,v2)
+ !
+ !%%%%%LINUX_PGI90 (-i8)%%%%%      integer*4 iostat
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,XNAME,XFILS(6),BLANK
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+ !
+    DIMENSION IXFLG(mx_xs)
+@@ -4483,6 +4495,7 @@ subroutine xs_set (v1,v2)
+ 
+    xv1 = v1
+    xv2 = v2
++   NSPECR(1:IXMOLS) = 0
+ !
+ !     READ IN "CROSS SECTION" MASTER FILE FSCDXS
+ !
+@@ -4516,7 +4529,7 @@ subroutine xs_set (v1,v2)
           IF (V2X.GT.XV1.AND.V1X.LT.XV2) THEN
              NSPECR(I) = NSPECR(I)+1
--            IF (NSPECR(I).GT.6) THEN
-+            IF (NSPECR(I).GT.5) THEN
-                WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
--               STOP ' XSREAD - NSPECR .GT. 6'
-+               STOP ' XSREAD - NSPECR .GT. 5'
+             IF (NSPECR(I).GT.6) THEN
+-               WRITE (IPR,920) I,XSNAME(I),NSPECR(I)
++               WRITE (IPR,920) XSNAME(I),NSPECR(I)
+                STOP ' XSREAD - NSPECR .GT. 6'
              ENDIF
              IXFORM(NSPECR(I),I) = 91
-             IF (IFRM.EQ.86) IXFORM(NSPECR(I),I) = IFRM
-@@ -4561,7 +4572,7 @@ subroutine xs_set (v1,v2)
- 915 FORMAT (A10,2F10.4,F10.8,I5,5X,I5,A1,4X,6A10)
- 920 FORMAT (/,'******* ERROR IN xs_set ** MOLECULE SECLECTED -',A10,  &
-    &        '- HAS ',I2,' SPECTRAL REGIONS ON FILE FSCDXS, BUT THE',  &
--   &        ' MAXIMUM ALLOWED IS 6 *******',/)
-+   &        ' MAXIMUM ALLOWED IS 5 *******',/)
- 925 FORMAT (/,'******* MOLECULE SELECTED -',A10,'- IS NOT FOUND ON',  &
-    &        ' FILE FSCDXS *******',/)
+@@ -4610,17 +4623,17 @@ SUBROUTINE XSECTM (IFST,IR4)
+    &              NLNGTH,KFILE,KPANEL,LINFIL,NFILE,IAFIL,IEXFIL,      &
+    &              NLTEFL,LNFIL4,LNGTH4
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    COMMON /XSECTS/ JINPUT,NMODES,NPANEL,NDUM,V1XS,V2XS,DVXS,NPTSXS
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+    CHARACTER HEADT1*100
+@@ -5052,16 +5065,16 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+    COMMON /PXSHDR/ V1PX,V2PX,DVPX,NLIMPX,RBX(2050)
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /FLFORM/ CFORM
  !
-@@ -5113,6 +5124,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+    CHARACTER*10 XSFILE,XSNAME,ALIAS,SOURCE(3),CTORR
+@@ -5113,6 +5126,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
           XSFIL1 = XSTMP//XSNUM
        ENDIF
  !
@@ -508,7 +848,7 @@ index 9b19710..5977c33 100644
        INQUIRE (FILE=XSFIL1,OPENED=OP)
        INQUIRE (UNIT=IFILE,OPENED=OPCL)
        IF (.NOT.OP.AND.OPCL) CLOSE (IFILE)
-@@ -5131,6 +5143,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
+@@ -5131,6 +5145,7 @@ SUBROUTINE XSECIN (NPANEL,NI,NS,NT1,NT2,NMODE,NSKIP,NMAX,IEOF)
        IF (NXMODE.EQ.2) THEN
           XSFIL2 = XSFILE(NT2,NS,NI)
  !
@@ -516,7 +856,51 @@ index 9b19710..5977c33 100644
           INQUIRE (FILE=XSFIL2,OPENED=OP)
           INQUIRE (UNIT=JFILE,OPENED=OPCL)
           IF (.NOT.OP.AND.OPCL) CLOSE (JFILE)
-@@ -5557,6 +5570,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+@@ -5375,13 +5390,13 @@ SUBROUTINE XSNTMP (NI,NS,NT1,NT2,NMODE)
+ 
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
+    CHARACTER*10 XSFILE,XSNAME,ALIAS
+ !
+    EQUIVALENCE (JRAD,FSCDID(9))
+@@ -5478,15 +5493,15 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+ !
+    COMMON /XSECTP/ V1X,V2X,DVX,NPTSX,RX(13000)
+    COMMON /XSECTD/ V1DX,V2DX,DVDX,NPTSDX,RDX1(520),RDX2(520)
+-   COMMON /XSECTF/ XSFILE(6,5,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
+-   COMMON /XSECTR/ V1FX(5,MX_XS),V2FX(5,MX_XS),DVFX(5,MX_XS),        &
+-   &                WXM(MX_XS),NTEMPF(5,MX_XS),NSPECR(MX_XS),         &
+-   &                IXFORM(5,MX_XS),XSMASS(MX_XS),XDOPLR(5,MX_XS),    &
++   COMMON /XSECTF/ XSFILE(6,6,mx_xs),XSNAME(mx_xs),ALIAS(4,mx_xs)
++   COMMON /XSECTR/ V1FX(6,MX_XS),V2FX(6,MX_XS),DVFX(6,MX_XS),        &
++   &                WXM(MX_XS),NTEMPF(6,MX_XS),NSPECR(MX_XS),         &
++   &                IXFORM(6,MX_XS),XSMASS(MX_XS),XDOPLR(6,MX_XS),    &
+    &                NUMXS,IXSBIN
+-   COMMON /XSECTI/ XSMAX(6,5,mx_xs),XSTEMP(6,5,mx_xs),               &
+-   &                NPTSFX(5,mx_xs),NFILEX(5,mx_xs),NLIMX
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSECTI/ XSMAX(6,6,mx_xs),XSTEMP(6,6,mx_xs),               &
++   &                NPTSFX(6,mx_xs),NFILEX(6,mx_xs),NLIMX
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+    COMMON /FLFORM/ CFORM
+ !
+@@ -5557,6 +5572,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
  !
  !     OPEN FILE AND SET FILHDR
  !
@@ -524,7 +908,7 @@ index 9b19710..5977c33 100644
     INQUIRE (FILE='TMPXBIN',OPENED=OP)
     INQUIRE (UNIT=IFILEO,OPENED=OPCL)
     IF (.NOT.OP) THEN
-@@ -5649,6 +5663,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
+@@ -5649,6 +5665,7 @@ SUBROUTINE XSBINF (NI,NS,NT1,NT2,NMODE)
     WRITE (XSNUM,'(I1,I2.2)') NS,NI
     XSFIL = XSTMP//XSNUM
  !
@@ -532,7 +916,7 @@ index 9b19710..5977c33 100644
     INQUIRE (FILE=XSFIL,OPENED=OP)
     INQUIRE (UNIT=JFILEO,OPENED=OPCL)
     IF (.NOT.OP.AND.OPCL) CLOSE (JFILEO)
-@@ -5676,7 +5691,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
+@@ -5676,7 +5693,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
  !
  !     DRIVER FOR CONVOLVING SPECTRUM WITH INSTRUMENTAL SCANNING FUNCTIO
  !
@@ -541,7 +925,7 @@ index 9b19710..5977c33 100644
  !
     CHARACTER*8      XID,       HMOLID,      YID
     Real*8               SECANT,       XALTZ
-@@ -5792,7 +5807,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
+@@ -5792,7 +5809,7 @@ SUBROUTINE XSCNVN (IFILE,JFILE,NS,NI)
     TIMRDF = TIMRDF+TIME-TIME0
  !
     IF (IEOFSC.LE.0) GO TO 40
@@ -550,7 +934,18 @@ index 9b19710..5977c33 100644
  !
  !     SHRKSC MAY SHRINK (COMPRESS) THE DATA;
  !     DVI IS MODIFIED ACCORDINGLY
-@@ -12267,3 +12282,136 @@ BLOCK DATA ARMCOEFF
+@@ -5840,8 +5857,8 @@ SUBROUTINE PNLCNV (R1,JFILE,SUMR,NPTS,NS,NI)
+    COMMON /CONTRL/ IEOFSC,IPANEL,ISTOP,IDATA,JVAR,JABS
+    COMMON /XTIME/ TIME,TIMRDF,TIMCNV,TIMPNL,tdum(8)
+    COMMON /SPANEL/ V1P,V2P,DV,NLIM
+-   COMMON /XSTMPR/ PF,TF,PDX(6,5,mx_xs),DVXPR(5,mx_xs),              &
+-   &                IXBIN(5,mx_xs),IXSBN(5,mx_xs)
++   COMMON /XSTMPR/ PF,TF,PDX(6,6,mx_xs),DVXPR(6,mx_xs),              &
++   &                IXBIN(6,mx_xs),IXSBN(6,mx_xs)
+    COMMON /XSHEAD/ HEADT1(mx_xs)
+    CHARACTER HEADT1*100
+    DIMENSION PNLHDR(2)
+@@ -12267,3 +12284,136 @@ BLOCK DATA ARMCOEFF
     &     2.25497400,  2.78880606,  3.34785457, 3.94476404,            &
     &     4.60368245,  5.38748089/
  end block data ARMCOEFF

@@ -1,7 +1,7 @@
 # LBLRTM isotop.ip: ethanol cross section and cross-section bug fixes
 
 This package adds **ethanol (C2H5OH)** as a cross-section (XS) molecule to the LBLRTM
-`isotop.ip` branch and fixes twelve cross-section bugs. A separate first patch makes the
+`isotop.ip` branch and fixes fourteen cross-section bugs. A separate first patch makes the
 branch build with gfortran (it does not compile with gfortran as committed). One of them, found while adding ethanol, corrupts
 line optical depths when high-resolution XS data are pressure-convolved. Without that fix, ethanol gives
 wrong results (see `plots/*_imp.png`).
@@ -14,8 +14,8 @@ official or customer-facing deliverable.
 | Path | What it is |
 |---|---|
 | `patches/1_lblrtm_isotop.ip_gfortran_build.patch` | gfortran build fixes for `isotop.ip` (`src/oprop.f90`, `src/oprop_voigt.f90`); not needed with a compiler that already builds the branch, but patch 2 is made on top of it |
-| `patches/2_lblrtm_isotop.ip_ethanol_xsfix.patch` | Ethanol and cross-section fixes (`src/oprop.f90`, `src/oprop_voigt.f90`, `src/postsub.f90`, `src/lblatm.f90`); apply after patch 1 |
-| `patches/3_cross-sections_ethanol_fscdxs_fixes.patch` | `FSCDXS` patch for the `cross-sections` repository (ethanol entries + FSCDXS fixes) and corrected file headers (`xs/HCF7AT1-3`; `TORR` flag on 15 files, bug 10) |
+| `patches/2_lblrtm_isotop.ip_ethanol_xsfix.patch` | Ethanol and cross-section fixes (`src/oprop.f90`, `src/oprop_voigt.f90`, `src/postsub.f90`, `src/lblatm.f90`, `src/lblrtm.f90`, `src/lblparams.f90`); apply after patch 1 |
+| `patches/3_cross-sections_ethanol_fscdxs_fixes.patch` | `FSCDXS` patch for the `cross-sections` repository (ethanol entries + FSCDXS fixes) and corrected file headers (`xs/HCF7AT1-3`, `xs/CHCNFT2`; `TORR` flag on 15 files, bug 10) |
 | `cross-sections/xs/ETOH*` | 7 ethanol cross-section files (AER format), copy into `cross-sections/xs/` |
 | `cross-sections/xs/BROAT2` | BrO 298 K on the 228 K grid (BrO fix), copy into `cross-sections/xs/` |
 | `plots/ethanol_before_after_BT_*_fin.png` | Ethanol impact, patched LBLRTM (nadir TOA, zenith surface) |
@@ -113,10 +113,12 @@ profile (records 3.8.x). See `example_tape5/`.
 | 6 | BrO 228 K and 298 K files listed as two overlapping bands | BrO OD 1.9x too large | One 2-temperature band (`BROAT2`: 298 K on the 228 K grid) |
 | 7 | XS file could be read from the wrong unit when already open elsewhere | Not triggered in tests | `XSRLSF` closes it first |
 | 8 | `CONVSC` could read `XF` past the table (`IT > NFMAX`) | Not triggered in tests | Bounds check (beyond-table values are zero) |
-| 9 | Up to 6 XS bands accepted, arrays sized 5 | Latent | Limit 5 |
+| 9 | Band count `NSPECR` never reset (`XSREAD` adds to it in every run of a multi-run TAPE5; `xs_set`, used for analytic Jacobians, also adds without a reset; that path was not run), and the band arrays held 5 while the check allowed 6 | A single run reaches at most 5 bands (CH3CN), but in a multi-run TAPE5 CH3CN overflowed silently in the 2nd run (band 6 shares memory with band 1 of the next selected XS molecule) and crashed in the 3rd (bug 13) | `NSPECR` reset in `XSREAD` and `xs_set`; band dimension 5 -> 6 in all XS COMMON blocks (`lblrtm.f90`, `lblatm.f90`, `oprop.f90`, `oprop_voigt.f90`, `XS_SIZE` in `lblparams.f90`), limit 6, matching the 6 file slots of an `FSCDXS` record |
 | 10 | Old HITRAN-derived files in Torr without the `TORR` flag (PAN, NF3, furan, acetic acid, HFC-236fa, HFC-245fa), so pressure read as mb (1.33x too low) | Wrong data pressure in headers and TAPE6; no spectral change in tests, because these files are too coarse (0.06-0.24 cm-1) or Doppler-limited (PAN, 0.8 Torr) for the pressure convolution to act | `SOURCE(3)='      TORR'` set in the 15 headers (old broadener/reference text moved to `SOURCE(2)`) |
 | 11 | Placeholder alias entries (`ZZZZZZ`) could be selected as molecules | Selected an empty slot (index 12) | `XSREAD` rejects them ("not one of the cross section molecules") |
 | 12 | `XINT` 4-point window could start before `A(1)` at a panel edge | Not triggered in tests | Window start clamped to `A(1)`; unchanged otherwise |
+| 13 | The `XSREAD`/`xs_set` error message for too many bands passed 3 values to a 2-item `FORMAT` | Runtime crash ("Expected INTEGER for item 2") instead of the message | Argument list fixed |
+| 14 | `xs/CHCNFT2` (CH3CN 298.7 K, 3882-4574 cm-1) header shifted by one column: NPTS read as 1148, T unreadable | Any run with CH3CN touching 3857-4599 cm-1 stopped (`XSTEMP - XSECTM`) | Header realigned (cross-sections patch) |
 
 ### Behaviour changes users may notice
 - HCFC-124 now uses HCFC-124 data (previously HCFC-225ca data with HCFC-124's mass).
@@ -125,6 +127,7 @@ profile (records 3.8.x). See `example_tape5/`.
 - Selecting a molecule with no default profile and `IPRFL=1` now stops instead of running
   with -99 ppmv. Molecules without a default: see bug 2.
 - BrO optical depths are about half of before (double counting removed).
+- CH3CN now works at 3882-4574 cm-1, and a TAPE5 with several XS runs no longer fails or overflows on the band count.
 - Runs without XS molecules are bit-identical to `isotop.ip` with patch 1 only (checked, 1040-1050 cm-1).
 
 ## Expected impact of ethanol, US Standard atmosphere
@@ -203,6 +206,7 @@ monochromatic TAPE12 with a 0.5 cm-1 boxcar). Numbers: `smoke_tests/plots/smoke_
   tested sources; patch 3 applies to cross-sections 83742ae. gfortran `linuxGNUdbl` builds
   (unpatched `isotop.ip`: 49 compile errors).
 - No-XS spectra bit-identical with and without patch 2 (1040-1050 cm-1).
+- Bugs 9, 13, 14 (same checks as v12.17): a 3-run TAPE5 with CH3CN (3 bands per run) completes and its last run is bit-identical to a single run (before: crash in run 2); CH3CN band 6 runs (4340-4370 cm-1: transmittance change up to 3.6e-5, as expected for 150 ppt); no-XS and ethanol spectra bit-identical to the previous version of this package.
 - Bug 1, per-layer optical depths (`IMRG=1`, 1040-1050 cm-1, ethanol): without the fixes
   layers 18/19/20 keep 34/34/97.8 % of their OD; with patch 2 every layer is within 0.1 %.
 - `ZZZZZZ` stops in `XSREAD`; HCFC-124 with `IPRFL=1` stops in `XPROFL` with the message.

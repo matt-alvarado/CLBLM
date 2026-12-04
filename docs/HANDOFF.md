@@ -69,7 +69,7 @@ Two packages, both delivered to the user as zip files (≈17 MB each):
   (47 `DATA` statements with a comma before the value list, 2 ALIAS counts); patch 2 is
   ethanol and the fixes; patch 3 is the cross-sections repo.
 
-Each package adds ethanol (XS index 47, ATom default profile `AMOL47`) and fixes 12 XS
+Each package adds ethanol (XS index 47, ATom default profile `AMOL47`) and fixes 14 XS
 bugs. The worst, bug 1, is that `SHRKSC` shrinks blank COMMON, which corrupts the line
 buffer when fine-grid XS data are pressure-convolved; the fix is `XSHRNK`. The bug list,
 impact tables and smoke-test results are in each `README.md`.
