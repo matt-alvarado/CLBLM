@@ -1,3 +1,18 @@
+LNFL for CLBLM (development)
+
+Dec., 2026
+
+* Lines whose upper or lower vibrational state is not in the LNFL
+  vibrational-state tables (for example the HITRAN2024 placeholder
+  label "-2 1-2" for H2O) are now kept instead of skipped. The unmatched
+  state index is set to 0, so these lines are treated as LTE in NLTE runs.
+  They are listed in lines_vib_excep and counted per molecule in TAPE6.
+  As a result, TAPE3 files made from the same TAPE1 can contain more
+  lines than with LNFL v3.2.
+
+* New TAPE5 option VSKIP (record 3, HOLIND1) restores the v3.2 behaviour
+  and reproduces v3.2 TAPE3 files exactly.
+
 LNFL_v3.1
 
 Jul., 2017

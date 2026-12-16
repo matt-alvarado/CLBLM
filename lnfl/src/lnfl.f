@@ -218,6 +218,7 @@ C                                                                        LN01670
       CHARACTER HNOCPL*5,HREJ*3,HNLTE*4,HMRG2*4,HF160*4,HOLIND1*40 
       CHARACTER HBLK1*4,HBLK2*4,HF80*3,HF100*4,HOLIND2*40,HCPL*3   
       CHARACTER*5 HNBLK1,HNBLK2,HLNOUT,HH86T1,HH86T2, HBRD               LN01690
+      CHARACTER*5 HVSKIP
       CHARACTER*27 QUANT1,QUANTC                                         LN01700
       CHARACTER*100 ALIN1,ALIN2,ALINC,ALIN, ITAPE1                       LN01710
 C     MJA, 01-20-2012 Add SISO variable
@@ -298,6 +299,11 @@ C*******************************************************
       COMMON /IFIL/ IRD,IPR,IPU,NWDR,LRC,ILNGTH,INLTE,IER,IPUOUT         LN01770
       COMMON /CONTRL/ VMIN,VMAX,VLO,VHI,LINES,NWDS,LSTW1                 LN01780
       COMMON /HBLOCK/ INBLK1,INBLK2,I86T1,I86T2
+C     Lines whose vibrational states are not in the vib_map tables:
+C     IVSKIP=1 (keyword VSKIP) skips them as LNFL v3.2 did; otherwise
+C     they are kept with the unmatched index set to 0. NVIBEX counts
+C     them per molecule.
+      COMMON /VIBEXC/ IVSKIP,NVIBEX(64)
 C                                                                        LN01800
       COMMON /BUFID/ HID(10),HMOL(64),MOLIND(64),MCNTLC(64),MCNTNL(64),  LN01810
      *               SUMSTR(64),NMOL,FLINLO,FLINHI,ILIN,ILINLC,ILINNL,   LN01820
@@ -357,6 +363,7 @@ C                                                                        LN02110
       DATA HH86T1 / 'H86T1'/,HH86T2 / 'H86T2'/
       DATA GREJ / ' REJ    '/,GNLTE / ' NLTE   '/,GREJNL / 'NLTE REJ'/   LN02160
       DATA HBRD / 'EXBRD' /
+      DATA HVSKIP / 'VSKIP' /
       DATA GNEGEPP / '       ^'/
       DATA MOLCNT / 64*0 /                                               LN02170
       DATA VLST1 / -1. /,VLST2 / -2. /                                   LN02180
@@ -497,6 +504,12 @@ C                                                                        LN02730
 
       CALL HOLRT (5,HBRD,IBRD,HOLIND1,40)
       IF (IBRD.EQ.1) WRITE (IPR,925) HBRD
+
+      CALL HOLRT (5,HVSKIP,IVSKIP,HOLIND1,40)
+      IF (IVSKIP.EQ.1) WRITE (IPR,925) HVSKIP
+      DO 2 M = 1, 64
+         NVIBEX(M) = 0
+    2 CONTINUE
 
       IF (IPUOUT.EQ.1)                                                   LN02740
      *     OPEN (IPU,FILE='TAPE7',STATUS='UNKNOWN',FORM='FORMATTED')     LN02750
@@ -752,6 +765,20 @@ C                                                                        LN04640
       WRITE (IPR,965) (HMOL(I),MOLCNT(I),MCNTLC(I),MCNTNL(I),
      *     N_NEGEPP(I),N_RESETEPP(I),SUMSTR(I),                          LN04720
      *                 SR(I),I=1,NMOL)                                   LN04730
+      NVSUM = 0
+      DO 125 M = 1, NMOL
+         NVSUM = NVSUM+NVIBEX(M)
+  125 CONTINUE
+      IF (NVSUM.GT.0) THEN
+         IF (IVSKIP.EQ.1) THEN
+            WRITE (IPR,966) 'SKIPPED'
+         ELSE
+            WRITE (IPR,966) 'KEPT   '
+         ENDIF
+         DO 126 M = 1, NMOL
+            IF (NVIBEX(M).GT.0) WRITE (IPR,967) HMOL(M),NVIBEX(M)
+  126    CONTINUE
+      ENDIF
       CALL BUFOUT (LINFIL,HID(1),NWDLIN)                                 LN04740
       if (negflag.eq.1) then
          CALL BUFOUT (LINFIL,n_negepp(1),NWDLIN2)
@@ -871,6 +898,9 @@ c            mol_max
      *        6X,'EPP',6X,'EPP',   
      *        6X,'STRENGTHS',6X,'REJECTION',2(/),(' ',4X,A6,' = ',I7,    LN05120
      *        3X,I6,3X,I6,3X,I6,3X,i6,3X,1PE12.4,5X,E10.3,0P))           LN05130
+ 966  FORMAT ('0',/,7X,'LINES WITH VIBRATIONAL STATES NOT IN LNFL ',
+     *        'TABLES (',A7,'; SEE lines_vib_excep)',/)
+ 967  FORMAT (' ',4X,A6,' = ',I7)
  970  FORMAT ('0',20X,'NUMBER OF BLOCKS =',I4)                           LN05140
  975  FORMAT ('0',10X,' TOTAL TIME =',F10.3,' TIME IN =',F10.3,          LN05150
      *        ' TIME OUT =',F10.3)                                       LN05160
@@ -1259,6 +1289,7 @@ C     MJA, 01-19-2012 new array sizes
       COMMON /LCHAR/ ALIN1(52),ALIN2(40),ALINC(52),ALINE(250)      
 c 
       common /vib_map/ ncl_v,nclass_v(64),n_lvl_v(32),h_vib(32,800)
+      COMMON /VIBEXC/ IVSKIP,NVIBEX(64)
       common /rot_map/ ncl_r,nclass_r(64),n_lvl_r(32)
 c
       parameter (mol_max=47)
@@ -1712,18 +1743,37 @@ c     test for valid vibrational states
                   write (*,*) ' ivup = ', ivup, 'hvib_u = ', hvib_u,
      &                 ' ivlo = ', ivlo, 'hvib_l = ', hvib_l
 
-                  write (*,  997) 
-                  write (ipr,997) 
+                  if (ivskip.eq.1) then
+                     write (*,  997) 
+                     write (ipr,997) 
+                  else
+                     write (*,  998) 
+                     write (ipr,998) 
+                  endif
 
  997              format 
      * ( '****   CHECK THAT TAPE1 IS 160 CHARACTER FORMAT    ****',/,
      *   '****   VIBRATIONAL STATE ENCOUNTERED THAT LBLRTM   ****',/,
      *   '****   DOES NOT HANDLE: SKIPPING ASSOCIATED LINES  ****',/,
-     *   '****   SKIPPED LINES WRITTEN TO "lines_vib_except" ****',// )
+     *   '****   SKIPPED LINES WRITTEN TO "lines_vib_excep"  ****',// )
+ 998              format 
+     * ( '****   VIBRATIONAL STATE ENCOUNTERED THAT IS NOT   ****',/,
+     *   '****   IN THE LNFL TABLES: LINES KEPT, UNMATCHED   ****',/,
+     *   '****   INDEX SET TO 0 (TREATED AS LTE IN NLTE RUNS)****',/,
+     *   '****   THESE LINES ARE LISTED IN "lines_vib_excep" ****',// )
 
                endif
-                  write (12,900) ALIN(I) 
-                  go to 50
+               write (12,900) ALIN(I) 
+               nvibex(m) = nvibex(m)+1
+c
+c              VSKIP restores the LNFL v3.2 behaviour of dropping the line
+c
+               if (ivskip.eq.1) go to 50
+c
+c              otherwise keep the line; 0 marks an unassigned state
+c
+               if (ivup.eq.-99) ivup = 0
+               if (ivlo.eq.-99) ivlo = 0
             endif
 
             STR = STRSV/(VNU*(1.0-EXP(-BETA0*VNU)))                      LN10760
@@ -3606,6 +3656,11 @@ C                                                                        LN13290
                                                                          LN13350
 C                                                                        LN13360
       DATA NUMH2O,NUMCO2,NUMO3,NUMCO,NUMNO / 8,26,18,3,3 /               LN13370
+C                                                                        
+C     A STATE INDEX OF 0 MEANS THE STATE IS NOT IN THE LNFL TABLES:
+C     LEAVE MOL UNTAGGED SO LBLRTM/CLBLM TREAT THE LINE AS LTE
+C                                                                        
+      IF (IVUP.LE.0 .OR. IVLO.LE.0) RETURN
       MOL2 = MOL                                                         LN13380
       MOL1 = MOD(MOL2,100)                                               LN13400
       IF (MOL1.GT.8) GO TO 210                                           LN13390

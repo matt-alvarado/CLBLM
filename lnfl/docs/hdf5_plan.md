@@ -137,16 +137,16 @@ The flag for a slot is set only when γ for that broadener is present. LBLRTM's 
 2. `VIBQ1` returns at once, without tagging MOL, if `ivup ≤ 0` or `ivlo ≤ 0`. So in an NLTE run these lines reach LBLRTM with a plain molecule ID and are **treated as LTE**, the same as lines of molecules without NLTE state tables. Without this guard, H₂O index 0 would pass the `≤ NUMH2O` test and give a malformed tag.
 3. The index 0 fits the existing `2I3` field of `QUANT1` and TAPE7, and it cannot match a line-coupling record (`QUANTC`), so line coupling is unaffected.
 4. `lines_vib_excep` is still written, now as a **report** of kept lines rather than rejected ones. TAPE6 gets one count per molecule in the summary table, and the banner text changes from "SKIPPING ASSOCIATED LINES" to "KEPT, VIBRATIONAL INDEX SET TO 0 (LTE IN NLTE RUNS)".
-5. A new HOLIND1 keyword, `VREJ`, restores the old rejection behaviour for anyone who needs bit-for-bit reproduction of old TAPE3 files.
+5. A new HOLIND1 keyword, `VSKIP`, restores the old rejection behaviour for anyone who needs bit-for-bit reproduction of old TAPE3 files. (Not `VSKIP`: LNFL matches keywords as substrings, so `VSKIP` would also switch on `REJ`.)
 
-**Effect:** for the H₂O example, TAPE3 goes from 15,541 to 15,557 lines. The release notes must say that old and new TAPE3 files from the same TAPE1 can differ by these lines unless `VREJ` is set.
+**Effect:** for the H₂O example, TAPE3 goes from 15,541 to 15,557 lines. The release notes must say that old and new TAPE3 files from the same TAPE1 can differ by these lines unless `VSKIP` is set.
 
 ## 5. Work breakdown and effort
 
 | # | Task | Effort |
 |---|---|---|
-| 1 | Refactor `RDFIL1_f160` into record source and parser. Check that TAPE3 is bit-identical on existing test cases (with `VREJ`). | 1 week |
-| 1a | Keep unmatched-vibrational-state lines (§4a): `RDFIL1_f160`/`RDFIL1` change, `VIBQ1` guard, `VREJ` keyword, TAPE6 counts | 0.5 week |
+| 1 | Refactor `RDFIL1_f160` into record source and parser. Check that TAPE3 is bit-identical on existing test cases (with `VSKIP`). | 1 week |
+| 1a | Keep unmatched-vibrational-state lines (§4a): `RDFIL1_f160`/`RDFIL1` change, `VIBQ1` guard, `VSKIP` keyword, TAPE6 counts | 0.5 week |
 | 2 | `lnfl_hdf.f90` reader, keyword, molecule filter, binary-search start | 1.5–2 weeks |
 | 3 | `HDFBRD` slot mapping, side-file fallback in `BRDMATCH`, TAPE6 coverage report | 1 week |
 | 3a | HDF line coupling: build the pseudo-record from `y_air`/`n_Y`, account for blocks (2 records per coupled line), ignore `cpl`, TAPE6 counts | 0.5–1 week |
@@ -158,7 +158,7 @@ The flag for a slot is set only when γ for that broadener is present. LBLRTM's 
 ## 6. Validation
 
 1. **Core identity:** compare TAPE3 from `HDF5` (with extras turned off) against TAPE3 from `F160` run on the extracted `par_line` records. They must be bit-identical. The extraction script already exists from the prototype (`tools/extract_par.py`).
-1a. **Vibrational-state default:** with `VREJ`, TAPE3 must be bit-identical to LNFL v3.2. Without it, the H₂O example must give 15,557 lines, the 16 extra lines must carry indices of 0 and untagged MOL values, and an NLTE LBLRTM run must treat them as LTE.
+1a. **Vibrational-state default:** with `VSKIP`, TAPE3 must be bit-identical to LNFL v3.2. Without it, the H₂O example must give 15,557 lines, the 16 extra lines must carry indices of 0 and untagged MOL values, and an NLTE LBLRTM run must treat them as LTE.
 2. **Extra-broadening unit tests:** synthetic HDF rows covering every combination of NaN and non-NaN γ, n and δ for slots 1, 2 and self. Check the ADDFLAG/ADDDATA values against the rules in §3.
 3. **Side-file parity:** for CO₂ and O₂, compare the HITRAN-filled slots with the current `co2_co2`/`o2_o2`/`co2_h2o`/`o2_h2o` values. Report every difference, because these are real spectroscopic changes that users should know about.
 4. **LBLRTM radiances:** run the standard LBLRTM IR and MW run_examples with IBRD on, comparing the legacy F160 with side files against HDF5. Report the per-channel radiance and BT differences, attributed by molecule.
