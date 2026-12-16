@@ -260,7 +260,7 @@ c              up to end of ADDDATA
       DIMENSION TAPE3BLOCK(9500)
       EQUIVALENCE (VNU3(1),TAPE3BLOCK(1))
 
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /WV_CO2_BRD/ VNU_WV_CO2(MXBRD),HW_WV_CO2(MXBRD),
      *                   TEMP_WV_CO2(MXBRD),SHFT_WV_CO2(MXBRD)
@@ -4030,7 +4030,7 @@ C                                                                         D02660
 C                                                                         D02680
 C     SUBROUTINE RDCO2CO2 INPUTS THE LINE DATA FROM LINFIL                D02690
 C                                                                         D02700
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /CO2_CO2_BRD/ VNU_CO2_CO2(MXBRD),HW_CO2_CO2(MXBRD),
      *                   TEMP_CO2_CO2(MXBRD),SHFT_CO2_CO2(MXBRD)
@@ -4074,7 +4074,7 @@ C
 C     SUBROUTINE RDCO2H2O READS THE FILE co2_h2o_brd_param FOR BROADENING OF
 C     CO2 LINES BY H2O                
 C                                                                         
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /CO2_H2O_BRD/ VNU_CO2_H2O(MXBRD),HW_CO2_H2O(MXBRD),
      *                   TEMP_CO2_H2O(MXBRD),SHFT_CO2_H2O(MXBRD)
@@ -4120,7 +4120,7 @@ C
 C     SUBROUTINE RDO2H2O READS THE FILE o2_h2o_brd_param FOR BROADENING OF
 C     O2 LINES BY H2O                
 C                                                                         
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /O2_H2O_BRD/ VNU_O2_H2O(MXBRD),HW_O2_H2O(MXBRD),
      *                   TEMP_O2_H2O(MXBRD),SHFT_O2_H2O(MXBRD)
@@ -4166,7 +4166,7 @@ C
 C     SUBROUTINE RDO2O2 READS THE FILE o2_o2_brd_param FOR SELF BROADENING OF
 C     O2 LINES BY O2                
 C                                                                         
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /O2_O2_BRD/ VNU_O2_O2(MXBRD),HW_O2_O2(MXBRD),
      *                   TEMP_O2_O2(MXBRD),SHFT_O2_O2(MXBRD)
@@ -4278,7 +4278,7 @@ C     SUBROUTINE RDO2UV READS THE FILE o2_uv_brd_param FOR PRESSURE
 C     BROADENING OF O2 LINES IN THE UV (EXCEPT THOSE LINES FLAGGED 
 C     FOR NO BROADENING).
 C                                                                         
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /O2_UV_BRD/ VNU_O2_UV(MXBRD),HW_O2_UV(MXBRD),
      *                   TEMP_O2_UV(MXBRD),SHFT_O2_UV(MXBRD)
@@ -4320,7 +4320,7 @@ C-------------------------------------------------------------------------------
 
       IMPLICIT REAL*8           (V)                        
 
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /WV_CO2_BRD/ VNU_WV_CO2(MXBRD),HW_WV_CO2(MXBRD),
      *                   TEMP_WV_CO2(MXBRD),SHFT_WV_CO2(MXBRD)
@@ -4636,7 +4636,7 @@ C     Modified from SPDMATCH for UV O2 lines
       REAL*4 ADDDATA, SDEP_DATA
       INTEGER*4 IFLG,ADDFLAG
  
-      PARAMETER (MXBRD=270000)
+      PARAMETER (MXBRD=320000)
 
       COMMON /O2_UV_BRD/ VNU_O2_UV(MXBRD),HW_O2_UV(MXBRD),
      *                   TEMP_O2_UV(MXBRD),SHFT_O2_UV(MXBRD)

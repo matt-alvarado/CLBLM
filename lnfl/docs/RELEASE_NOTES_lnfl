@@ -13,6 +13,15 @@ Dec., 2026
 * New TAPE5 option VSKIP (record 3, HOLIND1) restores the v3.2 behaviour
   and reproduces v3.2 TAPE3 files exactly.
 
+* Bug fix (EXBRD): the common block holding the H2O-broadened-by-CO2
+  side file (wv_co2_brd_param) was dimensioned 320000 in RDWVCO2 but
+  270000 in BRDMATCH and the other routines, so BRDMATCH read the
+  width, temperature exponent and shift of each matched H2O line from
+  the wrong place (zeros for a short file; values from the wavenumber
+  array for a file of more than 270000 lines). All broadening arrays
+  are now dimensioned 320000. TAPE3 files made with EXBRD differ from
+  v3.2 for H2O lines.
+
 LNFL_v3.1
 
 Jul., 2017
