@@ -1290,6 +1290,8 @@ C     MJA, 01-19-2012 new array sizes
 c 
       common /vib_map/ ncl_v,nclass_v(64),n_lvl_v(32),h_vib(32,800)
       COMMON /VIBEXC/ IVSKIP,NVIBEX(64)
+C     IROWA(I): source row of ALIN(I) (0 when read from a text file)
+      COMMON /HDFROW/ IROWA(52)
       common /rot_map/ ncl_r,nclass_r(64),n_lvl_r(32)
 c
       parameter (mol_max=47)
@@ -1371,7 +1373,8 @@ C                                                                        LN10330
       ELSE                                                               LN10400
          IBLK = 50                                                       LN10410
          DO 20 I = 1, IBLK                                               LN10420
-            READ (LINBCD,900,END=30) ALIN(I)                             LN10430
+            CALL GETR160 (LINBCD,ALIN(I),IROWA(I),IEND)
+            IF (IEND.NE.0) GO TO 30
  20      CONTINUE                                                        LN10440
 C        MJA 01-19-2012 IFLAG format code is off...
          READ (ALIN(IBLK),805) CFLAG, TFLAG
@@ -1385,18 +1388,22 @@ C         write(*,*) "Block check: ", IFLAG, CFLAG, CFLAG2
             IF (IFLAG.NE.-5) THEN !Foreign line coupling only
                IF(CFLAG.NE.CBLNK.AND.CFLAG.NE.CMINUS) THEN !Main line
                  IBLK = 51                                               
-                 READ (LINBCD,900,END=30) ALIN(IBLK)  
+                 CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
+                 IF (IEND.NE.0) GO TO 30
                ELSE !Foreign line coupling line
                  IBLK = 50    
                ENDIF
             ELSE !Foreign and self line coupling (IFLAG = -5)
                IF(CFLAG.NE.CBLNK.AND.CFLAG.NE.CMINUS) THEN !Main line
                   IBLK = 52                                                 
-                  READ (LINBCD,900,END=30) ALIN(IBLK-1) 
-                  READ (LINBCD,900,END=30) ALIN(IBLK) 
+                  CALL GETR160 (LINBCD,ALIN(IBLK-1),IROWA(IBLK-1),IEND)
+                  IF (IEND.NE.0) GO TO 30
+                  CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
+                  IF (IEND.NE.0) GO TO 30
                ELSEIF(CFLAG2.NE.CBLNK.AND.CFLAG2.NE.CMINUS) THEN !Foreign line coupling line
                   IBLK = 51                                              
-                  READ (LINBCD,900,END=30) ALIN(IBLK)        
+                  CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
+                  IF (IEND.NE.0) GO TO 30
                ELSE !Self line coupling line
                   IBLK = 50 
                ENDIF
@@ -1922,6 +1929,26 @@ C MJA 01-19-2012 Increase array size for self line coupling
      *        ' VMAX = ',F12.5,' YOU MAY HAVE A BAD TAPE ')              LN11540
 C                                                                        LN11550
       END                                                                LN11560
+c-------------------------------------------------------------------------------
+      SUBROUTINE GETR160 (LUNIT,REC,IROW,IEND)
+C
+C     RETURNS THE NEXT 160-CHARACTER LINE RECORD FOR RDFIL1_F160.
+C
+C     LUNIT  INPUT  FORTRAN UNIT OF THE TEXT LINE FILE
+C     REC    OUTPUT THE RECORD
+C     IROW   OUTPUT ROW NUMBER OF THE RECORD IN AN HDF5 LINE FILE,
+C                   0 FOR A TEXT LINE FILE
+C     IEND   OUTPUT 0 IF A RECORD WAS RETURNED, 1 AT END OF FILE
+C
+      CHARACTER*160 REC
+C
+      IROW = 0
+      IEND = 0
+      READ (LUNIT,'(A160)',END=10) REC
+      RETURN
+   10 IEND = 1
+      RETURN
+      END
 c-------------------------------------------------------------------------------
       SUBROUTINE RDFIL1 (LINBCD,I1,N1,IEOF)                              LN09910
 C     PLNFL Updates to read self-line coupling paramaters for CO2
