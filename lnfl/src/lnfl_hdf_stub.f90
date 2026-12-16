@@ -31,7 +31,7 @@ end subroutine HDFNXT
 subroutine HDFGET (IROW, VALS)
    implicit none
    integer,          intent(in)  :: IROW
-   double precision, intent(out) :: VALS(11)
+   double precision, intent(out) :: VALS(28)
    VALS = 0.d0
    stop ' LNFL built without HDF5 '
 end subroutine HDFGET

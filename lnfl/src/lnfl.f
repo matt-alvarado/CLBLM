@@ -1382,7 +1382,7 @@ C     IROWA(I): source row of ALIN(I) (0 when read from a text file)
       COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
       COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
       COMMON /ICN/ ICNLN3,ICNMAX,ICNBLK,INOCPL
-      REAL*8 HVAL(11)
+      REAL*8 HVAL(28)
       common /rot_map/ ncl_r,nclass_r(64),n_lvl_r(32)
 c
       parameter (mol_max=47)
@@ -1455,11 +1455,11 @@ C                                                                        LN10260
       N1 = 0                                                             LN10310
       ILIN3 = 0                                                          LN10320
 C
-C     IBLKMX records are read per call. An HDF5 line can add a coupling
-C     record, so only 25 are read then to keep ILIN3 within 52.
+C     IBLKMX records are read per call. An HDF5 line can add up to two
+C     coupling records, so only 17 are read then to keep ILIN3 within 52.
 C
       IBLKMX = 50
-      IF (IHDF.EQ.1) IBLKMX = 25
+      IF (IHDF.EQ.1) IBLKMX = 17
 C                                                                        LN10330
    10 CONTINUE                                                           LN10340
       IF (IEOF.EQ.1) GO TO 60                                            LN10350
@@ -1885,15 +1885,28 @@ c
             IF (STR.LT.SR(M)) GO TO 50                                   LN10770
             IF (INLTE.EQ.1) CALL VIBQ1 (MOL,IVUP,IVLO)                   LN10780
 C
-C           HDF5: line coupling from y_air, Y(T) = y_air*(296/T)**XNY,
-C           with XNY = n_Y_SDV_air_296 when it belongs to the same Y
-C           (Y_SDV_air_296 = y_air), otherwise n_air. G = 0.
-C           (X.NE.X is true only for NaN, i.e. a value not in the file.)
+C           HDF5 line coupling (X.NE.X is true only for NaN, i.e. a
+C           value not in the file):
+C           - lm_flag = 1, 3 or 5 (a coupling table copied from an AER
+C             line file by par2hdf.py): the Y,G table is written as is,
+C             as one record (1, 3) or foreign and self records (5);
+C           - otherwise from y_air, Y(T) = y_air*(296/T)**XNY, with
+C             XNY = n_Y_SDV_air_296 when it belongs to the same Y
+C             (Y_SDV_air_296 = y_air), otherwise n_air. G = 0.
 C
             ICPLH = 0
             IF (IHDF.EQ.1 .AND. INOCPL.NE.1 .AND. IROWA(I).GT.0) THEN
                CALL HDFGET (IROWA(I),HVAL)
-               IF (HVAL(9).EQ.HVAL(9) .AND. HVAL(9).NE.0.D0) THEN
+               LMF = 0
+               IF (HVAL(12).EQ.HVAL(12)) LMF = NINT(HVAL(12))
+               IF (LMF.NE.1 .AND. LMF.NE.3 .AND. LMF.NE.5) LMF = 0
+               IF (LMF.GT.0 .AND. HVAL(17).NE.HVAL(17)) LMF = 0
+               IF (LMF.EQ.5 .AND. HVAL(25).NE.HVAL(25)) LMF = 1
+               IF (LMF.GT.0) THEN
+                  ICPLH = 2
+                  IFLAG = LMF
+                  IFLGSV = -LMF
+               ELSEIF (HVAL(9).EQ.HVAL(9) .AND. HVAL(9).NE.0.D0) THEN
                   ICPLH = 1
                   YAIR = HVAL(9)
                   XNY = TDEP
@@ -1950,13 +1963,32 @@ C
 C           HDF5 coupling record, in the layout of a TAPE1 "-1" record
 C           (Y,G at 200, 250, 296 and 340 K)
 C
+            IF (ICPLH.EQ.2) THEN
+               DO 48 KC = 1, LMF/2+1
+                  K0 = 13+8*(KC-1)
+                  ILIN3 = ILIN3+1
+                  WRITE (ALIN1(ILIN3),926) M,(HVAL(K),K=K0,K0+7),-LMF
+                  VNU1(ILIN3)   = REAL(HVAL(K0))
+                  STR1(ILIN3)   = HVAL(K0+1)
+                  ALF1(ILIN3)   = HVAL(K0+2)
+                  EPP1(ILIN3)   = HVAL(K0+3)
+                  AMOL1(ILIN3)  = HVAL(K0+4)
+                  HWHM1(ILIN3)  = HVAL(K0+5)
+                  TMPAL1(ILIN3) = HVAL(K0+6)
+                  PSHIF1(ILIN3) = HVAL(K0+7)
+                  IFG1(ILIN3)   = -LMF
+                  IROW1(ILIN3)  = 0
+   48          CONTINUE
+               NHCPL(M) = NHCPL(M)+1
+            ENDIF
             IF (ICPLH.EQ.1) THEN
                Y200 = YAIR*(296./200.)**XNY
                Y250 = YAIR*(296./250.)**XNY
                Y340 = YAIR*(296./340.)**XNY
                ZERO = 0.
                ILIN3 = ILIN3+1
-               WRITE (ALIN1(ILIN3),925) Y200,ZERO,Y250,ZERO,YAIR,ZERO,
+C              (molecule in columns 1-2: LNFL skips records without it)
+               WRITE (ALIN1(ILIN3),926) M,Y200,ZERO,Y250,ZERO,YAIR,ZERO,
      *                                  Y340,ZERO,-1
                VNU1(ILIN3)   = Y200
                STR1(ILIN3)   = 0.
@@ -2065,6 +2097,7 @@ C MJA 01-19-2012 Increase array size for self line coupling
  922  FORMAT (I2,I1,F12.6,1P,D10.3,E10.3,0P,2F5.3,F10.4,F4.2,F8.6,2I3,
      *        2A9,A7,I2)
  925  FORMAT (2X,4(E13.6,E11.4),I2)                                      LN11480
+ 926  FORMAT (I2,1P,4(E13.6,E11.4),I2)
  930  FORMAT (I2,I1,2I3,2A9)                                             LN11490
  940  FORMAT (' TAPE1 IS AT A EOF ')
  945  FORMAT (' THE EOF ON TAPE2 IS BEFORE',/,
@@ -4496,7 +4529,7 @@ C
       INTEGER*4 IFLG,ADDFLAG
       COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
       COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
-      REAL*8 HVAL(11)
+      REAL*8 HVAL(28)
       DIMENSION ISETH(7)
 C
       IF (IBRD.NE.1) THEN
@@ -4640,7 +4673,8 @@ C
      *        2X,'(REPLACING SIDE FILE)',3X,'FROM SIDE FILE')
   910 FORMAT (5X,A6,4X,A3,6X,I12,3X,I12,10X,I12)
   915 FORMAT (5X,'NONE')
-  920 FORMAT (/,' LINE COUPLING FROM HITRAN y_air (LINES)')
+  920 FORMAT (/,' LINE COUPLING FROM THE HDF5 FILE (y_air OR lm_*)',
+     *        ' (LINES)')
   930 FORMAT (5X,A6,' = ',I8)
 C
       END

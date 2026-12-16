@@ -35,19 +35,31 @@ module lnfl_hdf_mod
    integer, parameter, public :: HDF_MOLMAX = 47
 
    ! optional per-row values returned by HDFGET, in this order
-   integer, parameter, public :: HDF_NVAL = 11
+   integer, parameter, public :: HDF_NVAL = 28
    integer, parameter, public :: &
         IV_GSELF = 1, IV_NSELF = 2, IV_DSELF = 3, &
         IV_GH2O  = 4, IV_NH2O  = 5, &
         IV_GCO2  = 6, IV_NCO2  = 7, IV_DCO2  = 8, &
-        IV_YAIR  = 9, IV_NYSDV = 10, IV_YSDV = 11
+        IV_YAIR  = 9, IV_NYSDV = 10, IV_YSDV = 11, &
+        IV_LMFLG = 12, IV_LMAIR = 13, IV_LMSLF = 21
+   ! 12: lm_flag; 13-20: lm_air_{Y,G}_{200,250,296,340}; 21-28: lm_self_...
+   ! (line-coupling table copied from an AER line file by par2hdf.py)
    character(len=24), parameter, public :: HDF_VALNAME(HDF_NVAL) = [ &
         'gamma_self              ', 'n_self                  ', &
         'delta_self              ', 'gamma_H2O               ', &
         'n_H2O                   ', 'gamma_CO2               ', &
         'n_CO2                   ', 'delta_CO2               ', &
         'y_air                   ', 'n_Y_SDV_air_296         ', &
-        'Y_SDV_air_296           ' ]
+        'Y_SDV_air_296           ', &
+        'lm_flag                 ', 'lm_air_Y_200            ', &
+        'lm_air_G_200            ', 'lm_air_Y_250            ', &
+        'lm_air_G_250            ', 'lm_air_Y_296            ', &
+        'lm_air_G_296            ', 'lm_air_Y_340            ', &
+        'lm_air_G_340            ', 'lm_self_Y_200           ', &
+        'lm_self_G_200           ', 'lm_self_Y_250           ', &
+        'lm_self_G_250           ', 'lm_self_Y_296           ', &
+        'lm_self_G_296           ', 'lm_self_Y_340           ', &
+        'lm_self_G_340           ' ]
 
    logical, public :: hdf_have(HDF_NVAL) = .false.
 
@@ -141,6 +153,9 @@ contains
       do i = 1, HDF_NVAL
          hdf_have(i) = any(mnames == HDF_VALNAME(i))
       end do
+      ! the coupling table is used only when all of its columns are present
+      if (.not. all(hdf_have(IV_LMFLG:HDF_NVAL))) &
+           hdf_have(IV_LMFLG:HDF_NVAL) = .false.
 
       if (.not.(have_par .and. have_mol .and. have_nu)) then
          write (ipr,'(a)') ' HDF5: required member(s) missing from /lbl:'
@@ -327,13 +342,19 @@ contains
               'molec_id', m, ' :', nskip_id(m)
       end do
       write (ipr,'(5x,a)') 'optional members used for broadening/coupling:'
-      do i = 1, HDF_NVAL
+      do i = 1, IV_LMFLG - 1
          if (hdf_have(i)) then
             write (ipr,'(9x,a24,a)') HDF_VALNAME(i), ' present'
          else
             write (ipr,'(9x,a24,a)') HDF_VALNAME(i), ' NOT IN FILE'
          end if
       end do
+      if (all(hdf_have(IV_LMFLG:HDF_NVAL))) then
+         write (ipr,'(9x,a)') 'lm_flag, lm_air_*, lm_self_* present ' // &
+              '(AER line-coupling tables; used where lm_flag > 0)'
+      else if (any(hdf_have(IV_LMFLG:HDF_NVAL))) then
+         write (ipr,'(9x,a)') 'lm_* columns INCOMPLETE: not used'
+      end if
    end subroutine hdf_summary
 
 end module lnfl_hdf_mod

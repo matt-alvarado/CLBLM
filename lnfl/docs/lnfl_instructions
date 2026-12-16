@@ -190,7 +190,10 @@ RECORD 3
                       Extra broadening (self, H2O, CO2) and line coupling
                       (from y_air) are also taken from the file's columns;
                       cpl is ignored, NOCPL still applies, and EXBRD side
-                      files only fill slots HITRAN leaves empty. Requires
+                      files only fill slots HITRAN leaves empty. Where the
+                      file has lm_flag and lm_* columns (an AER coupling
+                      table written by tools/par2hdf.py), those Y,G records
+                      are used instead of y_air. Requires
                       LNFL built with HDF5 support (make HDF5=1).
    
    
