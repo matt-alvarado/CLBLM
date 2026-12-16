@@ -13,6 +13,19 @@ Dec., 2026
 * New TAPE5 option VSKIP (record 3, HOLIND1) restores the v3.2 behaviour
   and reproduces v3.2 TAPE3 files exactly.
 
+* New TAPE5 option HDF5: read a HITRANonline HDF5 export directly
+  (build with make HDF5=1). Core line parameters come from each row's
+  par_line through the existing 160-character parser. Extra broadening
+  slots are filled from gamma_self/n_self/delta_self, gamma_H2O/n_H2O and
+  gamma_CO2/n_CO2/delta_CO2, and line coupling records are built from
+  y_air (temperature exponent n_Y_SDV_air_296, else n_air; G = 0). See
+  docs/hdf5_plan.md.
+
+* In HDF5 runs without EXBRD the extra-broadening slots are written as
+  zeros; text runs without EXBRD keep the v3.2 content, where the first
+  line of each block carries -654321 in ADDFLAG(1) (a storage-length
+  marker that shares memory with it).
+
 * Bug fix (EXBRD): the common block holding the H2O-broadened-by-CO2
   side file (wv_co2_brd_param) was dimensioned 320000 in RDWVCO2 but
   270000 in BRDMATCH and the other routines, so BRDMATCH read the

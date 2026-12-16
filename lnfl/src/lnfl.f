@@ -219,6 +219,9 @@ C                                                                        LN01670
       CHARACTER HBLK1*4,HBLK2*4,HF80*3,HF100*4,HOLIND2*40,HCPL*3   
       CHARACTER*5 HNBLK1,HNBLK2,HLNOUT,HH86T1,HH86T2, HBRD               LN01690
       CHARACTER*5 HVSKIP
+      CHARACTER*4 HHDF5
+      INTEGER HDFAVL
+      EXTERNAL HDFAVL
       CHARACTER*27 QUANT1,QUANTC                                         LN01700
       CHARACTER*100 ALIN1,ALIN2,ALINC,ALIN, ITAPE1                       LN01710
 C     MJA, 01-20-2012 Add SISO variable
@@ -304,6 +307,14 @@ C     IVSKIP=1 (keyword VSKIP) skips them as LNFL v3.2 did; otherwise
 C     they are kept with the unmatched index set to 0. NVIBEX counts
 C     them per molecule.
       COMMON /VIBEXC/ IVSKIP,NVIBEX(64)
+C     HDF5 line file (keyword HDF5): IHDF=1. IROWA and IROW1 hold the
+C     source row of each ALIN and ALIN1 entry, IHROW the row of the line
+C     being moved, IROW3 the rows of the output block (0 = no row).
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
+C     NHSLT(K,M,S): lines of molecule M with broadening slot K filled
+C     from S = 1 HITRAN, 2 side file, 3 side file replaced by HITRAN.
+C     NHCPL(M): lines given line coupling from HITRAN y_air.
+      COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
 C                                                                        LN01800
       COMMON /BUFID/ HID(10),HMOL(64),MOLIND(64),MCNTLC(64),MCNTNL(64),  LN01810
      *               SUMSTR(64),NMOL,FLINLO,FLINHI,ILIN,ILINLC,ILINNL,   LN01820
@@ -364,6 +375,7 @@ C                                                                        LN02110
       DATA GREJ / ' REJ    '/,GNLTE / ' NLTE   '/,GREJNL / 'NLTE REJ'/   LN02160
       DATA HBRD / 'EXBRD' /
       DATA HVSKIP / 'VSKIP' /
+      DATA HHDF5 / 'HDF5' /
       DATA GNEGEPP / '       ^'/
       DATA MOLCNT / 64*0 /                                               LN02170
       DATA VLST1 / -1. /,VLST2 / -2. /                                   LN02180
@@ -510,11 +522,58 @@ C                                                                        LN02730
       DO 2 M = 1, 64
          NVIBEX(M) = 0
     2 CONTINUE
+C
+C     HDF5: TAPE1 is a HITRANonline HDF5 export. Its par_line records
+C     go through the 160-character parser; extra broadening and line
+C     coupling come from the file's other columns.
+C
+      CALL HOLRT (4,HHDF5,IHDF,HOLIND1,40)
+      IHROW = 0
+      DO 3 I = 1, 250
+         IROW3(I) = 0
+    3 CONTINUE
+      DO 4 M = 1, 64
+         NHCPL(M) = 0
+         DO 4 K = 1, 7
+            NHSLT(K,M,1) = 0
+            NHSLT(K,M,2) = 0
+            NHSLT(K,M,3) = 0
+    4 CONTINUE
+      IF (IHDF.EQ.1) THEN
+         WRITE (IPR,930) HHDF5
+         IF (HDFAVL().NE.1) THEN
+            WRITE (IPR,993)
+            WRITE (*,993)
+            STOP ' LNFL BUILT WITHOUT HDF5 '
+         ENDIF
+         IF160_1 = 1
+         IF (INBLK1.EQ.0) WRITE (IPR,989)
+         INBLK1 = 1
+         IF (ICPLSTR.EQ.1) THEN
+            WRITE (IPR,994)
+            WRITE (*,994)
+            ICPLSTR = 0
+         ENDIF
+      ENDIF
+ 993  FORMAT (' HDF5 keyword: this LNFL was built without the HDF5',
+     *        ' library (rebuild with make HDF5=1)')
+ 994  FORMAT (' ** cpl ignored with HDF5: line coupling comes only',
+     *        ' from the HDF5 file (y_air) **')
+ 989  FORMAT (' ** BLK1 ignored with HDF5 **')
 
       IF (IPUOUT.EQ.1)                                                   LN02740
      *     OPEN (IPU,FILE='TAPE7',STATUS='UNKNOWN',FORM='FORMATTED')     LN02750
 C                                                                        LN02800
-      OPEN (IFIL1,FILE=ITAPE1,STATUS='OLD',FORM='FORMATTED')            LN02810
+      IF (IHDF.EQ.1) THEN
+         CALL HDFOPN (ITAPE1,VMIN,IPR,IERHDF)
+         IF (IERHDF.NE.0) THEN
+            WRITE (*,*) ' cannot read HDF5 line file ', ITAPE1
+            STOP ' HDF5 OPEN ERROR '
+         ENDIF
+         OPEN (13,STATUS='SCRATCH',FORM='UNFORMATTED')
+      ELSE
+         OPEN (IFIL1,FILE=ITAPE1,STATUS='OLD',FORM='FORMATTED')         LN02810
+      ENDIF
 c
 c     ----------------------------------------------------------------
 c     the following may be required by the Absoft f90 compiler:
@@ -724,6 +783,7 @@ C                                                                        LN04070
          IF (IREPLN.EQ.1) GO TO 80                                       LN04340
          GO TO 50                                                        LN04350
    70    CONTINUE                                                        LN04360
+         IHROW = IROW1(I)
          CALL MOVE (LINMRG,I,VNU1,STR1,ALF1,EPP1,MOL1,AMOL1,HWHM1,       LN04370
      *              TMPAL1,PSHIF1,IFG1,MOLCNT,ALIN1)                     LN04380
    80 CONTINUE                                                           LN04390
@@ -786,6 +846,11 @@ C                                                                        LN04640
       WRITE (IPR,970) NBLOCK                                             LN04750
 C                                                                        LN04760
 C     READ EXTRA BROADENING PARAMETER FILES
+      IF (IHDF.EQ.1) REWIND 13
+      IF (IHDF.EQ.1 .AND. IBRD.NE.1 .AND. IPUOUT.EQ.1) THEN
+         IPX = 8
+         OPEN (IPX,FILE='TAPE8',STATUS='UNKNOWN',FORM='FORMATTED')
+      ENDIF
       if(ibrd .eq. 1) then 
            CALL RDWVCO2
            CALL RDCO2CO2
@@ -809,11 +874,16 @@ C         MJA, new TAPE8 output 01-20-2012
          CALL BUFOUT (LINFIL,RCDHDR(1),LRC)                              LN04800
          CALL BUFIN (LINMRG,IEOF,VNU3(1),ILNGTH)                         LN04810
          CALL CKFL (VLO,VHI,LINES,VNU3,IFLG)                             LN04820
+         IF (IHDF.EQ.1) READ (13) IROW3
 
          if(ibrd .eq. 1) then 
              CALL BRDMATCH(i)
              CALL SPDMATCH(i)
              CALL UVMATCH(i)
+         endif
+C        HITRAN values from the HDF5 file replace side-file values
+         IF (IHDF.EQ.1) CALL HDFBRD (IBRD)
+         if(ibrd .eq. 1 .or. ihdf .eq. 1) then 
              isumtot=isumtot+sum(addflag)
 C            MJA, test new TAPE8 output 01-20-2012
              if (IPUOUT.EQ.1) then
@@ -863,6 +933,10 @@ C     $        '  sumflags=',i4)
          write(ipr,*) 'Total modified o2 lines (o2 brd) = ',no2o2
          write(ipr,*) 'Total speed dependent Voigt lines = ',nsdep
       endif
+      IF (IHDF.EQ.1) THEN
+         if (ibrd.ne.1) write(ipr,*) 'Total modified lines=',isumtot
+         CALL HDFRPT (NMOL)
+      ENDIF
 C                                                                        LN04850
       CALL CPUTIM (TIME1)                                                LN04860
       TIME = TIME1-TIME0                                                 LN04870
@@ -1083,9 +1157,13 @@ C                                                                        LN08770
       DIMENSION AMOL3(250)                                               LN08790
 C                                                                        LN08800
       EQUIVALENCE (AMOL3(1),MOL3(1))                                     LN08810
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
 C                                                                        LN08820
       M = MOD(MOL2(I),100)                                               LN08830
       ILIN3 = ILIN3+1                                                    LN08840
+C     HDF5 row of this line (set by the caller for TAPE1 lines only)
+      IROW3(ILIN3) = IHROW
+      IHROW = 0
       NWDS = NWDS+9                                                      LN08850
       VNU3(ILIN3) = VNU2(I)                                              LN08860
       STR3(ILIN3) = STR2(I)                                              LN08870
@@ -1124,6 +1202,7 @@ c     If ENERGY = -n, then set ENERGY to n
          PSHIFT(ILIN3) = PSHIF2(I+1)                                     LN09090
          IFLG(ILIN3) = IFG2(I+1)                                         LN09100
          ALIN(ILIN3) = ALIN2(I+1)                                        LN09110
+         IROW3(ILIN3) = 0
          MCNTLC(M) = MCNTLC(M)+1                                         LN09120
          ILINLC = ILINLC+1                                               LN09130
       ENDIF                                                              LN09140
@@ -1141,6 +1220,7 @@ C     MJA 01-19-2012 Allow 5 flag to do self-line coupling
          PSHIFT(ILIN3) = PSHIF2(I+2)                                     
          IFLG(ILIN3) = IFG2(I+2)                                         
          ALIN(ILIN3) = ALIN2(I+2)                                        
+         IROW3(ILIN3) = 0
 C         MCNTLC(M) = MCNTLC(M)+1   Don't double count coupled lines MJA                                
          ILINLC = ILINLC+1                                               
       ENDIF                                                              
@@ -1184,6 +1264,7 @@ C     MJA, 01-19-2012 Increase array sizes for self-line coupling
       COMMON /ICN/ I3,NMAX,NBLOCK,inocpl
       COMMON /IFIL/ IRD,IPR,IPU,NWDR,LRC,ILNGTH,INLTE,IER,IPUOUT         LN09380
       DIMENSION RCDHDR(5)                                                LN09390
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
 C                                                                        LN09400
       EQUIVALENCE (RCDHDR(1),VLO)                                        LN09410
       CHARACTER*50 ZEROFL                                                LN09420
@@ -1224,6 +1305,13 @@ C      WRITE(*,*) "LRC", LRC
 C      WRITE(*,*) "ILNGTH", ILNGTH
       CALL BUFOUT (LINMRG,RCDHDR(1),LRC)                                 LN09740
       CALL BUFOUT (LINMRG,VNU3(1),ILNGTH)                                LN09750
+C     HDF5 rows of the block, read back with the block for HDFBRD
+      IF (IHDF.EQ.1) THEN
+         WRITE (13) IROW3
+         DO 35 I = 1, 250
+            IROW3(I) = 0
+   35    CONTINUE
+      ENDIF
       IF (IPUOUT.NE.1) GO TO 50                                          LN09760
       DO 40 IOUT = 1, I3                                                 LN09770
          IF (ALIN(IOUT).EQ.ALINE) GO TO 40                               LN09780
@@ -1291,7 +1379,10 @@ c
       common /vib_map/ ncl_v,nclass_v(64),n_lvl_v(32),h_vib(32,800)
       COMMON /VIBEXC/ IVSKIP,NVIBEX(64)
 C     IROWA(I): source row of ALIN(I) (0 when read from a text file)
-      COMMON /HDFROW/ IROWA(52)
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
+      COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
+      COMMON /ICN/ ICNLN3,ICNMAX,ICNBLK,INOCPL
+      REAL*8 HVAL(11)
       common /rot_map/ ncl_r,nclass_r(64),n_lvl_r(32)
 c
       parameter (mol_max=47)
@@ -1363,6 +1454,12 @@ C                                                                        LN10260
       I1 = 1                                                             LN10300
       N1 = 0                                                             LN10310
       ILIN3 = 0                                                          LN10320
+C
+C     IBLKMX records are read per call. An HDF5 line can add a coupling
+C     record, so only 25 are read then to keep ILIN3 within 52.
+C
+      IBLKMX = 50
+      IF (IHDF.EQ.1) IBLKMX = 25
 C                                                                        LN10330
    10 CONTINUE                                                           LN10340
       IF (IEOF.EQ.1) GO TO 60                                            LN10350
@@ -1371,7 +1468,7 @@ C                                                                        LN10330
       IF (INBLK1.EQ.0) THEN                                              LN10380
          READ (LINBCD,900,END=60) ALIN                                   LN10390
       ELSE                                                               LN10400
-         IBLK = 50                                                       LN10410
+         IBLK = IBLKMX
          DO 20 I = 1, IBLK                                               LN10420
             CALL GETR160 (LINBCD,ALIN(I),IROWA(I),IEND)
             IF (IEND.NE.0) GO TO 30
@@ -1382,7 +1479,8 @@ C        MJA 01-19-2012 IFLAG format code is off...
 C         READ (ALIN(IBLK),905) CFLAG,IFLAG                               LN10450
 C         READ (ALIN(IBLK-1),905) CFLAG2,IFLAG2    
 C         write(*,*) "Block check: ", IFLAG, CFLAG, CFLAG2
-         IF (TFLAG.EQ.'-1'.OR.TFLAG.EQ.'-3'.OR.TFLAG.EQ.'-5') THEN !Line coupling
+         IF (IHDF.NE.1 .AND.
+     *      (TFLAG.EQ.'-1'.OR.TFLAG.EQ.'-3'.OR.TFLAG.EQ.'-5')) THEN !Line coupling
             READ (ALIN(IBLK),905) CFLAG,IFLAG                               LN10450
             READ (ALIN(IBLK-1),905) CFLAG2,IFLAG2  
             IF (IFLAG.NE.-5) THEN !Foreign line coupling only
@@ -1786,6 +1884,25 @@ c
             STR = STRSV/(VNU*(1.0-EXP(-BETA0*VNU)))                      LN10760
             IF (STR.LT.SR(M)) GO TO 50                                   LN10770
             IF (INLTE.EQ.1) CALL VIBQ1 (MOL,IVUP,IVLO)                   LN10780
+C
+C           HDF5: line coupling from y_air, Y(T) = y_air*(296/T)**XNY,
+C           with XNY = n_Y_SDV_air_296 when it belongs to the same Y
+C           (Y_SDV_air_296 = y_air), otherwise n_air. G = 0.
+C           (X.NE.X is true only for NaN, i.e. a value not in the file.)
+C
+            ICPLH = 0
+            IF (IHDF.EQ.1 .AND. INOCPL.NE.1 .AND. IROWA(I).GT.0) THEN
+               CALL HDFGET (IROWA(I),HVAL)
+               IF (HVAL(9).EQ.HVAL(9) .AND. HVAL(9).NE.0.D0) THEN
+                  ICPLH = 1
+                  YAIR = HVAL(9)
+                  XNY = TDEP
+                  IF (HVAL(10).EQ.HVAL(10) .AND. HVAL(11).EQ.HVAL(9))
+     *                 XNY = HVAL(10)
+                  IFLAG = 1
+                  IFLGSV = -1
+               ENDIF
+            ENDIF
             ILIN3 = ILIN3+1                                              LN10790
             ILINS = ILIN3                                                LN10795
             WRITE (QUANT1(ILIN3),930) M,ISO,IVUP,IVLO,CUP,CLO            LN10800
@@ -1823,11 +1940,36 @@ c
             TMPAL1(ILIN3) = 1.-TDEP                                      LN11030
             PSHIF1(ILIN3) = SHIFT                                        LN11040
             IFG1(ILIN3)   = IFLAG                                        LN11060
+            IROW1(ILIN3)  = IROWA(I)
             N1 = N1+1                                                    LN11070
 C
 C           SET FLAG FOR O2 0.0 CM-1 BAND CASE
 C
             IOUT(N1) = ILINS                                             LN11090
+C
+C           HDF5 coupling record, in the layout of a TAPE1 "-1" record
+C           (Y,G at 200, 250, 296 and 340 K)
+C
+            IF (ICPLH.EQ.1) THEN
+               Y200 = YAIR*(296./200.)**XNY
+               Y250 = YAIR*(296./250.)**XNY
+               Y340 = YAIR*(296./340.)**XNY
+               ZERO = 0.
+               ILIN3 = ILIN3+1
+               WRITE (ALIN1(ILIN3),925) Y200,ZERO,Y250,ZERO,YAIR,ZERO,
+     *                                  Y340,ZERO,-1
+               VNU1(ILIN3)   = Y200
+               STR1(ILIN3)   = 0.
+               ALF1(ILIN3)   = Y250
+               EPP1(ILIN3)   = 0.
+               AMOL1(ILIN3)  = YAIR
+               HWHM1(ILIN3)  = 0.
+               TMPAL1(ILIN3) = Y340
+               PSHIF1(ILIN3) = 0.
+               IFG1(ILIN3)   = -1
+               IROW1(ILIN3)  = 0
+               NHCPL(M) = NHCPL(M)+1
+            ENDIF
 
 C        MJA, 01-19-2012
 C        New case for IFLAG = "-5" in TAPE1 to read foreign and self
@@ -1892,7 +2034,7 @@ C
 C
    50 CONTINUE                                                           LN11250
 C                                                                        LN11260
-      IF (ILIN3.LT.1.AND.IBLK.LT.50) GO TO 60                            LN11290
+      IF (ILIN3.LT.1.AND.IBLK.LT.IBLKMX) GO TO 60
       IF (ILIN3.LT.1) GO TO 10                                           LN11300
 C                                                                        LN11310
       RETURN                                                             LN11320
@@ -1941,7 +2083,12 @@ C                   0 FOR A TEXT LINE FILE
 C     IEND   OUTPUT 0 IF A RECORD WAS RETURNED, 1 AT END OF FILE
 C
       CHARACTER*160 REC
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
 C
+      IF (IHDF.EQ.1) THEN
+         CALL HDFNXT (REC,IROW,IEND)
+         RETURN
+      ENDIF
       IROW = 0
       IEND = 0
       READ (LUNIT,'(A160)',END=10) REC
@@ -4315,6 +4462,188 @@ c read in o2 UV broadening parameters here
       END
 
 C-------------------------------------------------------------------------------
+c*******************************************************************
+      SUBROUTINE HDFBRD (IBRD)
+C
+C     FILLS THE EXTRA-BROADENING SLOTS (ADDFLAG, ADDDATA) OF THE CURRENT
+C     OUTPUT BLOCK FROM THE HDF5 LINE FILE.
+C
+C     SLOT K = 1..7 IS BROADENING BY H2O, CO2, O3, N2O, CO, CH4, O2.
+C     ADDDATA(3K-2) IS THE WIDTH, ADDDATA(3K-1) THE TEMPERATURE EXPONENT
+C     STORED AS 1-N (THE CONVENTION OF TMPALF, WHICH LBLRTM AND CLBLM
+C     APPLY AS (T/296)**X TOGETHER WITH THE DENSITY RATIO), AND
+C     ADDDATA(3K) THE SHIFT.
+C
+C       SELF SLOT (LINE'S OWN MOLECULE, 1..7): gamma_self, n_self,
+C              delta_self; SET ONLY WHEN n_self OR delta_self EXISTS
+C       SLOT 1 ON NON-H2O LINES: gamma_H2O, n_H2O (NO delta_H2O COLUMN)
+C       SLOT 2 ON NON-CO2 LINES: gamma_CO2, n_CO2, delta_CO2
+C
+C     A SLOT IS SET ONLY WHEN ITS WIDTH EXISTS. A MISSING EXPONENT OR
+C     SHIFT TAKES THE AIR VALUE OF THE LINE. HITRAN VALUES REPLACE ANY
+C     SIDE-FILE VALUE ALREADY IN THE SLOT (EXBRD); LINES FLAGGED -1 BY
+C     UVMATCH (O2 UV) ARE LEFT ALONE.
+C
+C     IBRD = 1 WHEN EXBRD HAS ALREADY FILLED THE BLOCK FROM SIDE FILES;
+C     OTHERWISE THE SLOTS ARE CLEARED HERE FIRST.
+C
+      IMPLICIT REAL*8           (V)
+C
+      COMMON VNU3(250),STR3(250),ALF3(250),EPP3(250),MOL3(250),
+     *       HWHMS(250),TMPALF(250),PSHIFT(250),IFLG(250),
+     *       ADDFLAG(7,250),ADDDATA(21,250),SDEP_DATA(250),LSTW3
+      REAL*4 ADDDATA, SDEP_DATA
+      INTEGER*4 IFLG,ADDFLAG
+      COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
+      COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
+      REAL*8 HVAL(11)
+      DIMENSION ISETH(7)
+C
+      IF (IBRD.NE.1) THEN
+         DO 10 J = 1, 250
+            DO 5 K = 1, 21
+               ADDDATA(K,J) = 0.
+    5       CONTINUE
+            DO 6 K = 1, 7
+               ADDFLAG(K,J) = 0
+    6       CONTINUE
+            SDEP_DATA(J) = 0.
+   10    CONTINUE
+      ENDIF
+C
+      DO 50 J = 1, 250
+         IF (IROW3(J).LE.0 .OR. IFLG(J).LT.0) GO TO 50
+         M = MOD(MOL3(J),100)
+         IF (M.LT.1 .OR. M.GT.64) GO TO 50
+         DO 20 K = 1, 7
+            IF (ADDFLAG(K,J).EQ.-1) GO TO 50
+            ISETH(K) = 0
+   20    CONTINUE
+C
+         CALL HDFGET (IROW3(J),HVAL)
+C
+C        SELF SLOT
+C
+         IF (M.LE.7) THEN
+            IF (HVAL(1).EQ.HVAL(1) .AND.
+     *         (HVAL(2).EQ.HVAL(2) .OR. HVAL(3).EQ.HVAL(3))) THEN
+               CALL HDFSET (J,M,M,HVAL(1),HVAL(2),HVAL(3),1)
+               ISETH(M) = 1
+            ENDIF
+         ENDIF
+C
+C        BROADENING BY H2O (HITRAN HAS NO delta_H2O: AIR SHIFT IS USED)
+C
+         IF (M.NE.1 .AND. HVAL(4).EQ.HVAL(4)) THEN
+            CALL HDFSET (J,1,M,HVAL(4),HVAL(5),HVAL(5),0)
+            ISETH(1) = 1
+         ENDIF
+C
+C        BROADENING BY CO2
+C
+         IF (M.NE.2 .AND. HVAL(6).EQ.HVAL(6)) THEN
+            CALL HDFSET (J,2,M,HVAL(6),HVAL(7),HVAL(8),1)
+            ISETH(2) = 1
+         ENDIF
+C
+C        SLOTS STILL HOLDING SIDE-FILE VALUES
+C
+         DO 30 K = 1, 7
+            IF (ISETH(K).EQ.0 .AND. ADDFLAG(K,J).EQ.1)
+     *           NHSLT(K,M,2) = NHSLT(K,M,2)+1
+   30    CONTINUE
+   50 CONTINUE
+C
+      RETURN
+      END
+c*******************************************************************
+      SUBROUTINE HDFSET (J,K,M,GAM,XN,DEL,IDEL)
+C
+C     SETS SLOT K OF LINE J (MOLECULE M) FROM HITRAN WIDTH GAM, EXPONENT
+C     XN AND SHIFT DEL (USED ONLY IF IDEL = 1). A NAN EXPONENT OR SHIFT,
+C     OR IDEL = 0, TAKES THE LINE'S AIR VALUE.
+C
+      IMPLICIT REAL*8           (V)
+C
+      COMMON VNU3(250),STR3(250),ALF3(250),EPP3(250),MOL3(250),
+     *       HWHMS(250),TMPALF(250),PSHIFT(250),IFLG(250),
+     *       ADDFLAG(7,250),ADDDATA(21,250),SDEP_DATA(250),LSTW3
+      REAL*4 ADDDATA, SDEP_DATA
+      INTEGER*4 IFLG,ADDFLAG
+      COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
+      REAL*8 GAM,XN,DEL
+C
+      IF (ADDFLAG(K,J).EQ.1) THEN
+         NHSLT(K,M,3) = NHSLT(K,M,3)+1
+      ELSE
+         NHSLT(K,M,1) = NHSLT(K,M,1)+1
+      ENDIF
+      ADDFLAG(K,J) = 1
+      ADDDATA(3*K-2,J) = GAM
+      IF (XN.EQ.XN) THEN
+         ADDDATA(3*K-1,J) = 1.D0-XN
+      ELSE
+         ADDDATA(3*K-1,J) = TMPALF(J)
+      ENDIF
+      IF (IDEL.EQ.1 .AND. DEL.EQ.DEL) THEN
+         ADDDATA(3*K,J) = DEL
+      ELSE
+         ADDDATA(3*K,J) = PSHIFT(J)
+      ENDIF
+C
+      RETURN
+      END
+c*******************************************************************
+      SUBROUTINE HDFRPT (NMOL)
+C
+C     TAPE6 REPORT FOR AN HDF5 LINE FILE: READER SUMMARY, EXTRA-
+C     BROADENING SLOTS BY SOURCE, AND LINES COUPLED FROM y_air.
+C
+      COMMON /BUFID/ HID(10),HMOL(64),MOLIND(64),MCNTLC(64),MCNTNL(64),
+     *               SUMSTR(64),NMOLB,FLINLO,FLINHI,ILIN,ILINLC,ILINNL,
+     *               IREC,IRECTL,HID1(2),LSTWD
+      CHARACTER*8 HID,HID1,HMOL
+      COMMON /IFIL/ IRD,IPR,IPU,NWDR,LRC,ILNGTH,INLTE,IER,IPUOUT
+      COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
+      CHARACTER*3 HBR(7)
+      DATA HBR / 'H2O','CO2','O3 ','N2O','CO ','CH4','O2 ' /
+C
+      CALL HDFSUM (IPR)
+C
+      WRITE (IPR,900)
+      NTOT = 0
+      DO 20 M = 1, NMOL
+         DO 10 K = 1, 7
+            N1 = NHSLT(K,M,1)
+            N2 = NHSLT(K,M,2)
+            N3 = NHSLT(K,M,3)
+            IF (N1+N2+N3.GT.0) THEN
+               WRITE (IPR,910) HMOL(M),HBR(K),N1+N3,N3,N2
+               NTOT = NTOT+N1+N2+N3
+            ENDIF
+   10    CONTINUE
+   20 CONTINUE
+      IF (NTOT.EQ.0) WRITE (IPR,915)
+C
+      WRITE (IPR,920)
+      NTOT = 0
+      DO 30 M = 1, NMOL
+         IF (NHCPL(M).GT.0) WRITE (IPR,930) HMOL(M),NHCPL(M)
+         NTOT = NTOT+NHCPL(M)
+   30 CONTINUE
+      IF (NTOT.EQ.0) WRITE (IPR,915)
+C
+      RETURN
+C
+  900 FORMAT (/,' EXTRA BROADENING SLOTS SET (LINES)',/,
+     *        5X,'MOLECULE  BROADENER',5X,'FROM HITRAN',
+     *        2X,'(REPLACING SIDE FILE)',3X,'FROM SIDE FILE')
+  910 FORMAT (5X,A6,4X,A3,6X,I12,3X,I12,10X,I12)
+  915 FORMAT (5X,'NONE')
+  920 FORMAT (/,' LINE COUPLING FROM HITRAN y_air (LINES)')
+  930 FORMAT (5X,A6,' = ',I8)
+C
+      END
 
       SUBROUTINE BRDMATCH(iblock)
 

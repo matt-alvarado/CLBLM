@@ -64,6 +64,7 @@ ADDFLAG(m), ADDDATA(3m-2:3m) = { γ_m (296 K), n_m, δ_m }   for broadener m = 1
 ```
 
 - The existing side files are just particular fills of this table. `wv_co2` fills m=2 on H₂O lines. `co2_co2` fills m=2 on CO₂ lines, which is the self slot. `co2_h2o` and `o2_h2o` fill m=1. `o2_o2` fills m=7 on O₂ lines.
+- **Stored exponent is 1 − n.** The code computes `rhoslf·γ_m·(T/296)^x`, where `rhoslf` is a number density (∝ P/T). This is the same form it uses for the main line, whose TMPALF LNFL stores as 1 − n_air. So x must be 1 − n_m to give γ_m·P·(296/T)^n_m. LNFL writes HITRAN exponents this way (§8).
 - `ADDFLAG(m) = -1` is the special O₂-UV case. Keep it as is.
 - The LBLRTM run must set its own IBRD flag, or none of this data is used.
 
@@ -176,3 +177,34 @@ None. All design questions are resolved:
 - The coupling temperature exponent follows the `n_Y_SDV_air_296` rule.
 - A missing shift uses δ_air.
 - O₂ coupling is deferred.
+
+## 8. Implementation status (Dec 2026)
+
+Implemented in `lnfl/` on branch `claude/lnfl-hdf5`: plan steps 1, 1a, 2, 3, 3a and 6, plus the build part of step 4.
+
+**Where it differs from §4:**
+- **Required members** are `par_line`, `molec_id` and `nu`. `local_iso_id` is not needed, because the isotopologue comes from `par_line`.
+- **Reading members.** Members are read one at a time, each through a one-member compound type, into a window of 8,192 rows. A 256 MiB chunk cache means each gzip chunk is still decompressed once per window. `trans_id`, `n_air` and `delta_air` are not read: the air values come from `par_line`, as in the TAPE3 line itself.
+- **Order of `HDFBRD` and `BRDMATCH`.** `HDFBRD` runs *after* `BRDMATCH` and overwrites any slot HITRAN has. This has the same effect as "side files fill only empty slots", and leaves `BRDMATCH` unchanged.
+- **Carrying the row.** The row index travels with each line through `/HDFROW/`, `MOVE` and `BLKOUT`. `BLKOUT` writes it to a scratch unit (13) next to TAPE10, and it is read back block by block.
+- **Batch size.** In HDF5 mode `RDFIL1_f160` reads 25 records per call instead of 50. Each line can add a coupling record, so this keeps the `/MANE/` arrays (52) from overflowing. The batch size does not change the output.
+- **Build.** `make HDF5=1` compiles `src/lnfl_hdf.f90` with `h5fc`. Plain `make` links `src/lnfl_hdf_stub.f90` instead, and the `HDF5` keyword then stops with a message. No preprocessor is used.
+
+**Findings while implementing:**
+- **Exponent convention.** HITRAN n is stored as 1 − n (§2). *To confirm:* whether AER's side files store n or 1 − n. LNFL copies their exponent column unchanged, and the files are not public, so this could not be checked here. If they hold n, legacy EXBRD runs have been applying the wrong temperature dependence.
+- **v3.2 bug, fixed.** `RDWVCO2` dimensioned `/WV_CO2_BRD/` at 320,000 but `BRDMATCH` at 270,000. So the H₂O-by-CO₂ widths, exponents and shifts written to TAPE3 came from the wrong memory (fixed in a separate commit; see the release notes).
+- **Sentinel in ADDFLAG.** Text runs without EXBRD write −654321 in ADDFLAG(1) of the first line of each block. This is the storage-length marker `LSTW2`, which is EQUIVALENCEd to it. HDF5 runs clear the slots, so they write 0 there. Otherwise, HDF5 runs of the H₂O example are identical to text runs.
+
+**Validation done** (scripts in `tools/`):
+- **Text-input regression.** `F160` runs, with and without `VSKIP`/`NLTE`, are unchanged. This includes the synthetic coupled-record file (`-1`/`-5` records at block boundaries). With `VSKIP` the output is bit-identical to v3.2.
+- **Core identity (§6-1).** For the H₂O example (both profiles) and the H₂O+CO₂ example with NOCPL, the core fields of the HDF5 TAPE3 equal those of the `F160` TAPE3 from the extracted `par_line` records. Only ADDFLAG/ADDDATA differ: the sentinel, plus the HITRAN slots. The two H₂O profiles, with different column orders, give the same TAPE3.
+- **Independent check.** `check_hdf_tape3.py` recomputes every slot and coupling record from the HDF5 file with h5py/numpy. Everything matches for:
+  - the H₂O+CO₂ file: 21,001 CO₂ lines with H₂O and self slots, and 14,157 coupled lines, all with n_Y = `n_Y_SDV_air_296`;
+  - a synthetic edge-case file: three members dropped, columns reversed, NaN or zero `y_air`, `Y_SDV_air_296` ≠ `y_air` (giving n_air for all 5,085 coupled lines), NaN n/δ, molecules 48 and 55 (222 rows skipped), and VMIN inside the file (binary search).
+- **Side-file precedence.** With synthetic side files and `EXBRD`, H₂O-by-CO₂ comes from `wv_co2_brd_param`. The 50 CO₂ self entries from `co2_co2_brd_param` are replaced by HITRAN, and TAPE6 counts both.
+
+**Still to do:**
+- §6-3 side-file parity, which needs AER's side files.
+- §6-4/4a LBLRTM and CLBLM radiance runs, including the 15 µm Q-branch comparison.
+- `MRG2` together with `HDF5`, which is not yet exercised.
+- Docker/CI (step 4).

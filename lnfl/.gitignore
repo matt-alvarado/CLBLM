@@ -2,3 +2,4 @@ lnfl
 *.o
 *.mod
 test/run/
+build/
