@@ -38,6 +38,8 @@ def lines(path):
     for rec in records(path):
         if len(rec) == LINE_BYTES:
             out.append(np.frombuffer(rec, dtype=LINE_DT)[0])
+    if not out:
+        raise SystemExit('%s: no line records' % path)
     cols = {}
     for name, _, _ in LINE_DT:
         cols[name] = np.concatenate([b[name] for b in out]) if out else None

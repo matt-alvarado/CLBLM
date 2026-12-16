@@ -43,8 +43,16 @@ also writes:
   what HITRAN leaves empty.
 - **Line coupling** from `y_air`: Y(T) = y_air·(296/T)^n, with n =
   `n_Y_SDV_air_296` when `Y_SDV_air_296` equals `y_air`, otherwise n_air, and
-  G = 0. LNFL's built-in coupling table (`cpl`) is not used with `HDF5`.
-  `NOCPL` still removes all coupling.
+  G = 0. Where the file has an AER coupling table (`lm_flag`, `lm_air_*`,
+  `lm_self_*`, written by `tools/par2hdf.py`), that table is written
+  instead, Y and G exactly. LNFL's built-in coupling table (`cpl`) is not
+  used with `HDF5`. `NOCPL` still removes all coupling.
+
+To make or edit such files, see [`docs/hdf_tools.md`](docs/hdf_tools.md):
+`tools/par2hdf.py` converts a text line file (including the AER line file
+with its coupling records), `tools/hdf_subset.py` selects molecules,
+isotopologues and a wavenumber range, and `tools/hdf_merge.py` merges new
+parameters into a file by quantum numbers.
 
 Molecules above HITRAN ID 47 are skipped. TAPE6 lists which optional columns
 the file had, how many slots came from HITRAN or side files, and how many
@@ -67,6 +75,10 @@ the "Instructions and Tips for Running LNFL" section of the top-level
 | `tools/run_lnfl.py` | run LNFL on a test case and hash TAPE3 |
 | `tools/tape3_diff.py` | compare two TAPE3 files field by field |
 | `tools/check_hdf_tape3.py` | check an HDF5-made TAPE3 against the HDF5 file (h5py) |
+| `tools/par2hdf.py` | convert a 100/160-character line file (e.g. the AER line file) to HDF5 |
+| `tools/hdf_subset.py` | subset an HDF5 line file by molecule, isotopologue, wavenumber |
+| `tools/hdf_merge.py` | merge new line parameters into an HDF5 line file |
+| `tools/hitran_hdf.py` | shared code for the three scripts above |
 | `tools/extract_par.py` | write the `par_line` records of an HDF5 export as a `.par` file |
 | `docs/` | LNFL instructions, release notes, HDF5 design plan |
 | `data/spd_dep_param` | speed-dependence parameter file shipped with LNFL |

@@ -203,6 +203,12 @@ Implemented in `lnfl/` on branch `claude/lnfl-hdf5`: plan steps 1, 1a, 2, 3, 3a 
   - a synthetic edge-case file: three members dropped, columns reversed, NaN or zero `y_air`, `Y_SDV_air_296` ≠ `y_air` (giving n_air for all 5,085 coupled lines), NaN n/δ, molecules 48 and 55 (222 rows skipped), and VMIN inside the file (binary search).
 - **Side-file precedence.** With synthetic side files and `EXBRD`, H₂O-by-CO₂ comes from `wv_co2_brd_param`. The 50 CO₂ self entries from `co2_co2_brd_param` are replaced by HITRAN, and TAPE6 counts both.
 
+**Added later (Dec 2026):**
+- **AER coupling tables.** Where the file has `lm_flag` = 1, 3 or 5 and the `lm_air_*`/`lm_self_*` columns, LNFL writes those Y,G records exactly, taking precedence over `y_air`. These columns come from `tools/par2hdf.py` when it converts the AER line file. AER's Y(T) is often not a power law (fit errors up to 45% on the built-in records) and has G ≠ 0, so `y_air` with an exponent could not carry it. In HDF5 mode `RDFIL1_f160` now reads 17 records per call, because a `-5` line takes three entries.
+- **TAPE7 coupling records** for HDF5 input carry the molecule number in columns 1–2. Without it, LNFL skips the record on input, so TAPE7 could not be read back.
+- **Converter, subset and merge tools:** see `docs/hdf_tools.md`.
+- **LNFL v3.2 limitation found while testing:** its F160 text reader cannot read coupling records. Records without a molecule number are dropped; with one, it crashes, because the F160 flag field cannot be negative. So the AER line file is read in the 100-character format.
+
 **Still to do:**
 - §6-3 side-file parity, which needs AER's side files.
 - §6-4/4a LBLRTM and CLBLM radiance runs, including the 15 µm Q-branch comparison.
