@@ -1,0 +1,4 @@
+lnfl
+*.o
+*.mod
+test/run/
