@@ -3,3 +3,4 @@ lnfl
 *.mod
 test/run/
 build/
+__pycache__/
