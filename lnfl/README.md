@@ -48,6 +48,10 @@ also writes:
   instead, Y and G exactly. LNFL's built-in coupling table (`cpl`) is not
   used with `HDF5`. `NOCPL` still removes all coupling.
 
+A 160-character text TAPE1 (`F160`) can now also carry line coupling: the
+same Y,G records as in 100-character files follow the line (see `F160` in
+`docs/lnfl_instructions`).
+
 To make or edit such files, see [`docs/hdf_tools.md`](docs/hdf_tools.md):
 `tools/par2hdf.py` converts a text line file (including the AER line file
 with its coupling records), `tools/hdf_subset.py` selects molecules,

@@ -208,6 +208,12 @@ Implemented in `lnfl/` on branch `claude/lnfl-hdf5`: plan steps 1, 1a, 2, 3, 3a 
 - **TAPE7 coupling records** for HDF5 input carry the molecule number in columns 1–2. Without it, LNFL skips the record on input, so TAPE7 could not be read back.
 - **Converter, subset and merge tools:** see `docs/hdf_tools.md`.
 - **LNFL v3.2 limitation found while testing:** its F160 text reader cannot read coupling records. Records without a molecule number are dropped; with one, it crashes, because the F160 flag field cannot be negative. So the AER line file is read in the 100-character format.
+- **F160 coupling (fixes the above).** `RDFIL1_f160` now reads coupling records after 160-character lines. The records that follow a line give its flag. Each read is extended so a group stays together, and a record is kept only if its line is. The same AER lines in 100- and 160-character form give identical TAPE3 and TAPE7.
+- **Bug fixes found with synthetic `-5` lines:**
+  - 100-character `RDFIL1`/`RDFIL2`: a `-5` line below VMIN made LNFL read the next line as a coupling record (crash), and a strength-rejected `-5` line kept its foreign record.
+  - HDF5: `lm_flag` 3/5 wrote one record too many, which for 5 overflowed the block arrays.
+- **Labels.** The AER O₂ band label is kept whole: `par2hdf.py` copies text it cannot map as quanta, and the F160 reader keeps text in columns 98–107 (blank in HITRAN for classes 2, 5, 6).
+- **Einstein A.** `par2hdf.py --trans r2` computes A from the HITRAN-96 R² that old 100-character records hold. On the AER CO₂ coupling lines this agrees with HITRAN A × S/S_HITRAN to 0.1%.
 
 **Still to do:**
 - §6-3 side-file parity, which needs AER's side files.

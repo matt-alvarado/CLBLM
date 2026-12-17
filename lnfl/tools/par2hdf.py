@@ -5,14 +5,17 @@ that LNFL reads with the HDF5 keyword.
 
 Usage:
   par2hdf.py INPUT OUTPUT.hdf5 [--format auto|f100|f160]
-             [--lnfl-source PATH] [--block N] [--gzip L]
+             [--trans a|r2|none] [--lnfl-source PATH] [--block N] [--gzip L]
 
 Input records
   Header records starting with '>' or '%' and blank records are skipped.
-  A line whose flag (columns 99-100) is -1 or -3 is followed by one coupling
-  record, and one flagged -5 by two (foreign, then self). This is the layout
-  LNFL reads:
+  A coupled line is followed by one coupling record (flag -1 or -3), or by
+  two flagged -5 (foreign, then self). This is the layout LNFL reads:
       (2X, 4(E13.6, E11.4), I2) = Y, G at 200, 250, 296 and 340 K, flag
+  In a 100-character file the line carries the flag in columns 99-100.
+  In a 160-character file that flag is optional: the records that follow a
+  line give its flag, as in LNFL's F160 reader. A -5 line without both
+  records is not coupled, as in LNFL.
 
 100-character lines (the format LNFL reads without F160) are rebuilt as
 160-character par_line records, using LNFL's own tables (read from lnfl.f):
@@ -22,10 +25,24 @@ Input records
   - the 9-character local quanta become 15-character fields in the layout
     LNFL's F160 parser expects for the molecule's class. LNFL reads them back
     to the same 9 characters.
+    Text that this mapping would not keep (for example the label
+    ' O2 BAND<' '.007 CM-1' of the AER O2 zero-frequency band, or quanta in
+    another layout) is copied as is: upper right-justified in columns 98-112,
+    lower left-justified in 113-127, so the text reads on unbroken. LNFL's
+    reader keeps only some of those characters (5 of the O2 upper field), so
+    its TAPE7 shows such text shortened; TAPE3 does not hold quanta.
   - columns 92-98 (error/reference codes) go to columns 128-134.
-  Columns 26-35 are copied unchanged. In old 100-character files they may
-  hold a transition moment rather than the Einstein A, so the structured
-  column `a` is left empty (NaN) for 100-character input.
+  Columns 26-35 hold the Einstein A (s-1) in records converted from HITRAN
+  2004 or later (LNFL's own TAPE7, for one), but the squared transition
+  moment R2 (Debye2) in HITRAN 1996-era records, such as LNFL's built-in
+  coupling table. The file does not say which, and one file can mix both,
+  so --trans must be given for 100-character input:
+    a     the column is A: copied to `a`;
+    r2    the column is R2: a = 64 pi^4 nu^3 R2 1e-36 / (3h)
+          = 3.13618e-7 nu^3 R2, which also replaces columns 26-35 of par_line;
+    none  `a` is left empty (NaN) and par_line keeps the column.
+  The upper and lower statistical weights (gp, gpp) are not in a
+  100-character record and are left empty.
 
 Coupling (flag -1 or -5) is written to the columns LNFL reads:
   y_air = Y(296), Y_SDV_air_296 = Y(296), and n_Y_SDV_air_296 = n from a
@@ -35,9 +52,9 @@ Coupling (flag -1 or -5) is written to the columns LNFL reads:
   n_Y_SDV_self_296, which LNFL does not read.
   G cannot be represented this way, and a Y(T) that is not a power law is
   only approximated. The original table is kept in lm_air_Y_200 ...
-  lm_air_G_340 and lm_self_* (with lm_flag = 1, 3 or 5), so nothing is lost.
+  lm_air_G_340 and lm_self_* (with lm_flag = 1, 3 or 5), so nothing is lost;
+  LNFL uses these columns, when present, in place of y_air.
   -3 lines (the special O2 zero-frequency band) keep only the lm_* columns.
-  y_air stays empty for them, so LNFL does not couple them.
 The fit statistics are printed at the end.
 """
 import argparse
@@ -61,6 +78,9 @@ DTYPE = np.dtype(
     + [('lm_flag', '<i2')]
     + [(n, '<f8') for n in LM_COLS])
 
+# A = 64 pi^4 nu^3 R2 / (3 h), nu in cm-1, R2 in Debye2 (1e-36 esu2 cm2)
+A_PER_R2 = 64 * np.pi ** 4 * 1e-36 / (3 * 6.62607015e-27)
+NEED = {'-1': 1, '-3': 1, '-5': 2}
 _E = r'[ -]?\d?\.\d+[EeDd][+-]\d\d'
 CPL_RE = re.compile(r'^..(\s*' + _E + r'){8}\s*-?\d')
 
@@ -78,9 +98,14 @@ def read_coupling(rec):
     return vals            # Y200 G200 Y250 G250 Y296 G296 Y340 G340
 
 
-def records(path):
+def cpl_flag(rec):
+    return rec.ljust(100)[98:100]
+
+
+def records(path, fmt='f100'):
     """Yield (main_record, [coupling records]) from a text line file."""
     stats = {'header': 0, 'orphan_cpl': 0, 'missing_cpl': 0}
+    records.stats = stats
     pending = None
     need = 0
     with open(path, encoding='latin-1') as f:
@@ -92,6 +117,10 @@ def records(path):
                 stats['header'] += 1
                 continue
             if is_coupling(rec):
+                if (fmt == 'f160' and pending is not None and need == 0
+                        and not pending[1]):
+                    # the first record gives the count: -5 = foreign + self
+                    need = 2 if cpl_flag(rec) == '-5' else 1
                 if pending is not None and need > 0:
                     pending[1].append(rec)
                     need -= 1
@@ -99,16 +128,20 @@ def records(path):
                     stats['orphan_cpl'] += 1
                 continue
             if pending is not None:
-                if need > 0:
-                    stats['missing_cpl'] += 1
-                yield pending
-            flag = rec.ljust(100)[98:100].strip()
-            need = {'-1': 1, '-3': 1, '-5': 2}.get(flag, 0)
+                yield finish(pending, need)
+            need = NEED.get(cpl_flag(rec), 0)
             pending = (rec, [])
     if pending is not None:
-        if need > 0:
-            stats['missing_cpl'] += 1
-        yield pending
+        yield finish(pending, need)
+    records.stats = stats
+
+
+def finish(pending, need):
+    """A group missing coupling records is not coupled (as in LNFL)."""
+    if need > 0:
+        records.stats['missing_cpl'] += 1
+        return (pending[0], [])
+    return pending
     records.stats = stats
 
 
@@ -127,6 +160,8 @@ class Converter:
         self.fmt = fmt
         self.t = tables
         self.n_novib = 0
+        self.n_verbatim = 0
+        self.trans = 'a'
         self.fit = {'cpl': 0, 'g_nonzero': 0, 'n_nan': 0, 'misfit': [],
                     'flag3': 0, 'self': 0}
 
@@ -148,8 +183,14 @@ class Converter:
                 self.n_novib += 1
                 lab = ('LNFLv%d' % iv).rjust(15)
             labels.append(lab)
-        lu = self.t.lnfl_to_local(mol, rec[73:82], True)
-        ll = self.t.lnfl_to_local(mol, rec[82:91], False)
+        cu, cl = rec[73:82], rec[82:91]
+        lu = self.t.lnfl_to_local(mol, cu, True)
+        ll = self.t.lnfl_to_local(mol, cl, False)
+        if (self.t.local_to_lnfl(mol, lu, True) != cu or
+                self.t.local_to_lnfl(mol, ll, False) != cl):
+            # not quanta in LNFL's layout (e.g. a label): keep the text
+            self.n_verbatim += 1
+            lu, ll = cu.rjust(15), cl.ljust(15)
         # HITRAN writes the intensity with an E exponent
         rec = rec[:15] + rec[15:25].replace('D', 'E') + rec[25:]
         par = (rec[0:67] + labels[0] + labels[1] + lu + ll + rec[91:98]).ljust(160)
@@ -207,10 +248,24 @@ class Converter:
         for k, v in cols.items():
             rows[k] = v
         if self.fmt == 'f100':
-            rows['a'] = np.nan
+            if self.trans == 'none':
+                rows['a'] = np.nan
+            elif self.trans == 'r2':
+                a = A_PER_R2 * rows['nu'] ** 3 * rows['a']
+                rows['a'] = a
+                txt = np.array([('%10.3E' % v).encode() if np.isfinite(v)
+                                else b' ' * 10 for v in a], dtype='S10')
+                pl = rows['par_line'].astype('S160')
+                rows['par_line'] = np.char.add(
+                    np.char.add(np.array([p[:25] for p in pl], dtype='S25'),
+                                txt),
+                    np.array([p[35:] for p in pl], dtype='S125'))
         for i, (rec, cpl) in enumerate(items):
             if cpl:
-                self.coupling(rec.ljust(100)[98:100].strip(), cpl, rows[i])
+                flag = cpl_flag(rec)
+                if flag not in NEED:
+                    flag = cpl_flag(cpl[0])
+                self.coupling(flag, cpl, rows[i])
         return rows
 
 
@@ -219,6 +274,12 @@ def main():
     ap.add_argument('input')
     ap.add_argument('output')
     ap.add_argument('--format', choices=['auto', 'f100', 'f160'], default='auto')
+    ap.add_argument('--trans', choices=['a', 'r2', 'none'], default=None,
+                    help='100-character input: columns 26-35 hold the '
+                         'Einstein A (a), the HITRAN-96 squared transition '
+                         'moment R2 in Debye2 (r2, converted to A), or '
+                         'neither is to be used (none). Required for '
+                         '100-character input.')
     ap.add_argument('--lnfl-source', default=None,
                     help='lnfl.f to take the quantum-number tables from '
                          '(default: ../src/lnfl.f next to this script)')
@@ -228,14 +289,28 @@ def main():
     a = ap.parse_args()
 
     fmt = detect_format(a.input) if a.format == 'auto' else a.format
+    if fmt == 'f100' and a.trans is None:
+        ap.error('100-character input: give --trans a (columns 26-35 are the '
+                 'Einstein A, as in records converted from HITRAN 2004 or later, '
+                 'e.g. an LNFL TAPE7), --trans r2 '
+                 '(HITRAN-96 transition moment squared, e.g. LNFL\'s built-in '
+                 'coupling table), or --trans none')
+    if fmt == 'f160' and a.trans not in (None, 'a'):
+        ap.error('160-character records hold the Einstein A: --trans applies '
+                 'to 100-character input only')
     conv = Converter(fmt, hh.LnflTables(a.lnfl_source))
+    conv.trans = a.trans or 'a'
     w = hh.Writer(a.output, DTYPE, gzip=a.gzip,
                   attrs={'source_file': a.input, 'source_format': fmt,
                          'created_by': 'lnfl/tools/par2hdf.py',
+                         'einstein_a': {'a': 'copied from columns 26-35',
+                                        'r2': 'computed from R2 in columns '
+                                              '26-35',
+                                        'none': 'not set'}[conv.trans],
                          'coupling': 'y_air=Y(296); n_Y_SDV_air_296 fitted; '
                                      'original Y,G in lm_* columns'})
     items = []
-    for item in records(a.input):
+    for item in records(a.input, fmt):
         items.append(item)
         if len(items) >= a.block:
             w.append(conv.block(items))
@@ -260,11 +335,17 @@ def main():
     print('  header records skipped        : %d' % st['header'])
     if fmt == 'f100':
         print('  vibrational indices without an LNFL label: %d' % conv.n_novib)
+        print('  local quanta kept as text (not in LNFL layout): %d'
+              % conv.n_verbatim)
+        print('  Einstein A: %s' % {'a': 'columns 26-35 copied',
+                                    'r2': 'computed from R2 (columns 26-35)',
+                                    'none': 'not set'}[conv.trans])
     print('  coupled lines (-1/-5)         : %d (of which -5 with self: %d)'
           % (fit['cpl'], fit['self']))
     if fit['cpl']:
         mf = np.array(fit['misfit']) if fit['misfit'] else np.zeros(1)
-        print('    with non-zero G (dropped for LNFL; kept in lm_*): %d'
+        print('    with non-zero G (not in y_air; kept in lm_*, which LNFL '
+              'uses): %d'
               % fit['g_nonzero'])
         print('    Y changes sign, n_Y left NaN (LNFL uses n_air): %d'
               % fit['n_nan'])
@@ -272,11 +353,11 @@ def main():
               '95%% %.2e, max %.2e' % (np.median(mf), np.percentile(mf, 95),
                                        mf.max()))
     if fit['flag3']:
-        print('  -3 lines (O2 band; lm_* only, not coupled by LNFL): %d'
+        print('  -3 lines (O2 band; lm_* only): %d'
               % fit['flag3'])
     if st['missing_cpl'] or st['orphan_cpl']:
-        print('  WARNING: %d flagged lines lacked coupling records, %d coupling '
-              'records had no flagged line (ignored)'
+        print('  WARNING: %d lines lacked coupling records (not coupled), '
+              '%d coupling records had no line before them (ignored)'
               % (st['missing_cpl'], st['orphan_cpl']))
     return 0
 

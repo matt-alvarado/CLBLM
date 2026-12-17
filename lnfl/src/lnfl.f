@@ -315,6 +315,7 @@ C     NHSLT(K,M,S): lines of molecule M with broadening slot K filled
 C     from S = 1 HITRAN, 2 side file, 3 side file replaced by HITRAN.
 C     NHCPL(M): lines given line coupling from HITRAN y_air.
       COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
+      COMMON /T16CPL/ NTCPL(64),NTORP,NTINC
 C                                                                        LN01800
       COMMON /BUFID/ HID(10),HMOL(64),MOLIND(64),MCNTLC(64),MCNTNL(64),  LN01810
      *               SUMSTR(64),NMOL,FLINLO,FLINHI,ILIN,ILINLC,ILINNL,   LN01820
@@ -532,8 +533,11 @@ C
       DO 3 I = 1, 250
          IROW3(I) = 0
     3 CONTINUE
+      NTORP = 0
+      NTINC = 0
       DO 4 M = 1, 64
          NHCPL(M) = 0
+         NTCPL(M) = 0
          DO 4 K = 1, 7
             NHSLT(K,M,1) = 0
             NHSLT(K,M,2) = 0
@@ -937,6 +941,7 @@ C     $        '  sumflags=',i4)
          if (ibrd.ne.1) write(ipr,*) 'Total modified lines=',isumtot
          CALL HDFRPT (NMOL)
       ENDIF
+      IF (IHDF.NE.1 .AND. IF160_1.EQ.1) CALL T16RPT (NMOL)
 C                                                                        LN04850
       CALL CPUTIM (TIME1)                                                LN04860
       TIME = TIME1-TIME0                                                 LN04870
@@ -1383,6 +1388,11 @@ C     IROWA(I): source row of ALIN(I) (0 when read from a text file)
       COMMON /HDFCNT/ NHSLT(7,64,3),NHCPL(64)
       COMMON /ICN/ ICNLN3,ICNMAX,ICNBLK,INOCPL
       REAL*8 HVAL(28)
+C     Line coupling records after 160-character main lines (text TAPE1)
+      COMMON /T16CPL/ NTCPL(64),NTORP,NTINC
+      LOGICAL ISCP16,KEEPM
+      CHARACTER*160 RNXT
+      CHARACTER*2 HFL
       common /rot_map/ ncl_r,nclass_r(64),n_lvl_r(32)
 c
       parameter (mol_max=47)
@@ -1473,37 +1483,22 @@ C                                                                        LN10330
             CALL GETR160 (LINBCD,ALIN(I),IROWA(I),IEND)
             IF (IEND.NE.0) GO TO 30
  20      CONTINUE                                                        LN10440
-C        MJA 01-19-2012 IFLAG format code is off...
-         READ (ALIN(IBLK),805) CFLAG, TFLAG
-         READ (ALIN(IBLK-1),805) CFLAG2,TFLAG2    
-C         READ (ALIN(IBLK),905) CFLAG,IFLAG                               LN10450
-C         READ (ALIN(IBLK-1),905) CFLAG2,IFLAG2    
-C         write(*,*) "Block check: ", IFLAG, CFLAG, CFLAG2
-         IF (IHDF.NE.1 .AND.
-     *      (TFLAG.EQ.'-1'.OR.TFLAG.EQ.'-3'.OR.TFLAG.EQ.'-5')) THEN !Line coupling
-            READ (ALIN(IBLK),905) CFLAG,IFLAG                               LN10450
-            READ (ALIN(IBLK-1),905) CFLAG2,IFLAG2  
-            IF (IFLAG.NE.-5) THEN !Foreign line coupling only
-               IF(CFLAG.NE.CBLNK.AND.CFLAG.NE.CMINUS) THEN !Main line
-                 IBLK = 51                                               
-                 CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
-                 IF (IEND.NE.0) GO TO 30
-               ELSE !Foreign line coupling line
-                 IBLK = 50    
-               ENDIF
-            ELSE !Foreign and self line coupling (IFLAG = -5)
-               IF(CFLAG.NE.CBLNK.AND.CFLAG.NE.CMINUS) THEN !Main line
-                  IBLK = 52                                                 
-                  CALL GETR160 (LINBCD,ALIN(IBLK-1),IROWA(IBLK-1),IEND)
-                  IF (IEND.NE.0) GO TO 30
-                  CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
-                  IF (IEND.NE.0) GO TO 30
-               ELSEIF(CFLAG2.NE.CBLNK.AND.CFLAG2.NE.CMINUS) THEN !Foreign line coupling line
-                  IBLK = 51                                              
-                  CALL GETR160 (LINBCD,ALIN(IBLK),IROWA(IBLK),IEND)
-                  IF (IEND.NE.0) GO TO 30
-               ELSE !Self line coupling line
-                  IBLK = 50 
+C
+C        Line coupling records follow their main line (one for a -1 or
+C        -3 line, foreign and self for -5). Keep a group in one block:
+C        read on while the next records are coupling records.
+C
+         IF (IHDF.NE.1) THEN
+   22       IF (IBLK.LT.52) THEN
+               CALL GETR160 (LINBCD,RNXT,IRNXT,IEND)
+               IF (IEND.EQ.0) THEN
+                  IF (ISCP16(RNXT)) THEN
+                     IBLK = IBLK+1
+                     ALIN(IBLK) = RNXT
+                     IROWA(IBLK) = 0
+                     GO TO 22
+                  ENDIF
+                  CALL UNGT16 (RNXT)
                ENDIF
             ENDIF
          ENDIF
@@ -1527,6 +1522,11 @@ C                                                                        LN10510
    30 IBLK = I-1                                                         LN10540
       IF (IBLK.LE.0) GO TO 60                                            LN10550
    40 IFLGM1 = 0                                                         LN10560
+      KEEPM = .FALSE.
+      NCM = 0
+      KCM = 0
+      MCM = 0
+      LFM = 0
 
 C      DO 50 I = 1, 51                                                    LN10570
 C      MJA, 01-19-2012 Increase array size
@@ -1544,6 +1544,72 @@ c     skip over header records:
             go to 50
          endif
 
+c
+c     Text TAPE1: a line coupling record, (2X,4(E13.6,E11.4),I2) with
+c     the flag -1, -3 or -5 in columns 99-100, belongs to the main line
+c     before it. It is kept when that line is kept.
+c
+         IF (IHDF.NE.1 .AND. ISCP16(ALIN(I))) THEN
+            KCM = KCM+1
+            IF (KCM.GT.NCM) THEN
+c              records of an incomplete group were counted already
+               IF (LFM.NE.-1) NTORP = NTORP+1
+               GO TO 50
+            ENDIF
+            IF (.NOT.KEEPM) GO TO 50
+            READ (ALIN(I),925) Y1,G1,Y2,G2,Y3,G3,Y4,G4,IFLAG
+            ILIN3 = ILIN3+1
+            ALIN1(ILIN3)  = ALIN(I)(1:100)
+c           molecule in columns 1-2, so that LNFL can read TAPE7 back
+            WRITE (ALIN1(ILIN3)(1:2),915) MCM
+            VNU1(ILIN3)   = Y1
+            STR1(ILIN3)   = G1
+            ALF1(ILIN3)   = Y2
+            EPP1(ILIN3)   = G2
+            AMOL1(ILIN3)  = Y3
+            HWHM1(ILIN3)  = G3
+            TMPAL1(ILIN3) = Y4
+            PSHIF1(ILIN3) = G4
+            IFG1(ILIN3)   = IFLAG
+            IROW1(ILIN3)  = 0
+            IF (KCM.EQ.NCM) NTCPL(MCM) = NTCPL(MCM)+1
+            GO TO 50
+         ENDIF
+c
+c     a main line: count the coupling records that follow it
+c
+         KEEPM = .FALSE.
+         KCM = 0
+         NCM = 0
+         LFM = 0
+         IF (IHDF.NE.1) THEN
+            NAV = 0
+            DO 45 K = I+1, MIN(I+2,IBLK)
+               IF (.NOT.ISCP16(ALIN(K))) GO TO 46
+               NAV = NAV+1
+   45       CONTINUE
+   46       IF (NAV.GT.0) THEN
+               HFL = ALIN(I+1)(99:100)
+               LFM = 1
+               IF (HFL.EQ.'-3') LFM = 3
+               IF (HFL.EQ.'-5') LFM = 5
+               NEED = 1
+               IF (LFM.EQ.5) NEED = 2
+               IF (NAV.GE.NEED) THEN
+                  NCM = NEED
+               ELSE
+c                 incomplete -5 group: the line is not coupled
+                  NTINC = NTINC+1
+                  LFM = -1
+               ENDIF
+            ENDIF
+c           a flag the main line may carry in columns 99-100 (where
+c           100-character records have it) is not part of the quanta
+            HFL = ALIN(I)(99:100)
+            IF (HFL.EQ.'-1' .OR. HFL.EQ.'-3' .OR. HFL.EQ.'-5')
+     *         ALIN(I)(99:100) = '  '
+         ENDIF
+
 c     test for invalid molecule number:
 
          READ (ALIN(I),915) MOL                                          LN10590
@@ -1551,10 +1617,8 @@ c     test for invalid molecule number:
          M = MOL                                                         LN10610
          IF (MIND1(M).EQ.0) GO TO 50                                     LN10620
 
-C        MJA, 01-19-2012
-C        IF IFLGM1 <= 0, main HITRAN F100 line, read normally
-C        ELSE IF IFLGM1 = 5, both foreign and self line coupling (new!)
-C        ELSE (IFLGM1 = 1 or 3) just read foreign line coupling
+C        Main line (coupling records were handled above; IFLGM1 is
+C        always 0 here)
          IF (IFLGM1.LE.0) THEN                                          
 
 c           not a record with line coupling
@@ -1778,7 +1842,24 @@ c              F"  has been dropped here!
 
 c_______________________________________________________________________
             endif
+c
+c     For classes 2, 5 and 6 HITRAN leaves columns 98-107 blank. Text
+c     there is not quanta but a label, e.g. the AER ' O2 BAND<' '.007
+c     CM-1' as tools/par2hdf.py writes it (upper part right-justified
+c     to column 112, lower part from column 113): keep it whole.
+c
+            if (nclass_r(m).eq.2 .or. nclass_r(m).eq.5 .or.
+     *          nclass_r(m).eq.6) then
+               if (alin(i)(98:107).ne.' ') then
+                  cup = alin(i)(104:112)
+                  clo = alin(i)(113:121)
+               endif
+            endif
 
+            IF (IHDF.NE.1) THEN
+               IF (NCM.GT.0) IFLGSV = -LFM
+               IF (NCM.EQ.0 .AND. IFLGSV.LT.0) IFLGSV = 0
+            ENDIF
             IFLAG = IFLGSV                                               LN10660
          
 c
@@ -1812,7 +1893,6 @@ c
             ELSE                                                         LN10700
                IFLAG = 0                                                 LN10710
             ENDIF                                                        LN10720
-            IFLGM1 = IFLAG
             VNUS = VNU                                                   LN10730
 C
 C           SKIP OVER UNEEDED WAVENUMBERS
@@ -1955,6 +2035,8 @@ c
             IFG1(ILIN3)   = IFLAG                                        LN11060
             IROW1(ILIN3)  = IROWA(I)
             N1 = N1+1                                                    LN11070
+            KEEPM = NCM.GT.0
+            MCM = M
 C
 C           SET FLAG FOR O2 0.0 CM-1 BAND CASE
 C
@@ -1964,7 +2046,10 @@ C           HDF5 coupling record, in the layout of a TAPE1 "-1" record
 C           (Y,G at 200, 250, 296 and 340 K)
 C
             IF (ICPLH.EQ.2) THEN
-               DO 48 KC = 1, LMF/2+1
+C              one record for flag 1 or 3, two (foreign, self) for 5
+               NREC = 1
+               IF (LMF.EQ.5) NREC = 2
+               DO 48 KC = 1, NREC
                   K0 = 13+8*(KC-1)
                   ILIN3 = ILIN3+1
                   WRITE (ALIN1(ILIN3),926) M,(HVAL(K),K=K0,K0+7),-LMF
@@ -2003,65 +2088,6 @@ C              (molecule in columns 1-2: LNFL skips records without it)
                NHCPL(M) = NHCPL(M)+1
             ENDIF
 
-C        MJA, 01-19-2012
-C        New case for IFLAG = "-5" in TAPE1 to read foreign and self
-C        line coupling coefficients
-         ELSEIF (IFLGM1.EQ.5) THEN                                      
-C
-C           FOREIGN LINE COUPLING INFORMATION READ IN
-C
-            READ (ALIN(I),925) Y1,G1,Y2,G2,Y3,G3,Y4,G4,IFLAG             
-C
-C
-C           SKIP OVER UNEEDED WAVENUMBERS
-C
-            IF (VNUS.LT.VMIN) GO TO 50
-            ILIN3 = ILIN3 + 1                                            
-            ALIN1(ILIN3)  = ALIN(I)                                      
-            VNU1(ILIN3)   = Y1                                           
-            STR1(ILIN3)   = G1                                           
-            ALF1(ILIN3)   = Y2                                           
-            EPP1(ILIN3)   = G2                                           
-            AMOL1(ILIN3)  = Y3                                           
-            HWHM1(ILIN3)  = G3                                           
-            TMPAL1(ILIN3) = Y4                                           
-            PSHIF1(ILIN3) = G4                                           
-            IFG1(ILIN3)   = IFLAG       
-
-C           SET IFLGM1 TO ONE TO ENSURE THE NEXT PASS READS THE 
-C           SELF LINE COUPLING INFORMATION USING the else
-C           statement below (MJA, 01-20-2012)
-C
-            IFLGM1 = 1                                                   LN11120                                                                      
-         ELSE                                                            LN11100
-C
-C           FOREIGN LINE COUPLING INFORMATION READ IN
-C
-            READ (ALIN(I),925) Y1,G1,Y2,G2,Y3,G3,Y4,G4,IFLAG             LN11110
-C
-C           SET IFLGM1 TO ZERO TO ENSURE THE NEXT PASS USES 
-C           REGULAR FORMAT FOR READING LINE INFORMATION
-C
-            IFLGM1 = 0                                                   LN11120
-C           SKIP STRENGTH REJECTED COUPLED LINES (MJA, 11-16-2010)
-C
-C            WRITE(*,*) STR
-            IF (STR.LT.SR(M)) GO TO 50                                   LN10770
-C
-C           SKIP OVER UNEEDED WAVENUMBERS
-C
-            IF (VNUS.LT.VMIN) GO TO 50
-            ILIN3 = ILIN3 + 1                                            LN11130
-            ALIN1(ILIN3)  = ALIN(I)                                      LN11140
-            VNU1(ILIN3)   = Y1                                           LN11150
-            STR1(ILIN3)   = G1                                           LN11160
-            ALF1(ILIN3)   = Y2                                           LN11170
-            EPP1(ILIN3)   = G2                                           LN11180
-            AMOL1(ILIN3)  = Y3                                           LN11190
-            HWHM1(ILIN3)  = G3                                           LN11200
-            TMPAL1(ILIN3) = Y4                                           LN11210
-            PSHIF1(ILIN3) = G4                                           LN11220
-            IFG1(ILIN3)   = IFLAG                                        LN11230
          ENDIF                                                           LN11240
 C
    50 CONTINUE                                                           LN11250
@@ -2115,8 +2141,13 @@ C     IROW   OUTPUT ROW NUMBER OF THE RECORD IN AN HDF5 LINE FILE,
 C                   0 FOR A TEXT LINE FILE
 C     IEND   OUTPUT 0 IF A RECORD WAS RETURNED, 1 AT END OF FILE
 C
-      CHARACTER*160 REC
+C     ENTRY UNGT16 (REC) puts a text record back, to be returned by
+C     the next call (one record of look-ahead).
+C
+      CHARACTER*160 REC,RBUF
       COMMON /HDFROW/ IROWA(52),IROW1(52),IHROW,IHDF,IROW3(250)
+      SAVE RBUF,NBUF,IEOFT
+      DATA NBUF / 0 /, IEOFT / 0 /
 C
       IF (IHDF.EQ.1) THEN
          CALL HDFNXT (REC,IROW,IEND)
@@ -2124,9 +2155,42 @@ C
       ENDIF
       IROW = 0
       IEND = 0
+      IF (NBUF.EQ.1) THEN
+         REC = RBUF
+         NBUF = 0
+         RETURN
+      ENDIF
+      IF (IEOFT.EQ.1) GO TO 10
       READ (LUNIT,'(A160)',END=10) REC
       RETURN
    10 IEND = 1
+      IEOFT = 1
+      RETURN
+C
+      ENTRY UNGT16 (REC)
+      RBUF = REC
+      NBUF = 1
+      RETURN
+      END
+c-------------------------------------------------------------------------------
+      LOGICAL FUNCTION ISCP16 (REC)
+C
+C     TRUE IF REC IS A LINE COUPLING RECORD IN A 160-CHARACTER TAPE1:
+C     (2X,4(E13.6,E11.4),I2) WITH FLAG -1, -3 OR -5 IN COLUMNS 99-100.
+C     COLUMN 3 IS BLANK OR '-' (IN A LINE RECORD IT HOLDS THE
+C     ISOTOPOLOGUE) AND COLUMNS 101-160 ARE BLANK.
+C
+      CHARACTER*160 REC
+      CHARACTER*2 HFL
+C
+      ISCP16 = .FALSE.
+      IF (REC(3:3).NE.' ' .AND. REC(3:3).NE.'-') RETURN
+      HFL = REC(99:100)
+      IF (HFL.NE.'-1' .AND. HFL.NE.'-3' .AND. HFL.NE.'-5') RETURN
+      IF (REC(101:160).NE.' ') RETURN
+      IF (INDEX(REC(3:98),'E').EQ.0 .AND. INDEX(REC(3:98),'D').EQ.0
+     *    .AND. INDEX(REC(3:98),'e').EQ.0) RETURN
+      ISCP16 = .TRUE.
       RETURN
       END
 c-------------------------------------------------------------------------------
@@ -2432,6 +2496,12 @@ C
 C           FOREIGN LINE COUPLING INFORMATION READ IN
 C
             READ (ALIN(I),925) Y1,G1,Y2,G2,Y3,G3,Y4,G4,IFLAG             
+C           THE SELF RECORD COMES NEXT. SET THIS BEFORE ANY SKIP: A
+C           SKIPPED -5 LINE LEFT IFLGM1 = 5, AND THE NEXT LINE WAS
+C           THEN READ AS A COUPLING RECORD (RUN-TIME ERROR).
+            IFLGM1 = 1
+C           A STRENGTH-REJECTED LINE KEEPS NO COUPLING RECORD
+            IF (STR.LT.SR(M)) GO TO 50
 C
 C
 C           SKIP OVER UNEEDED WAVENUMBERS
@@ -2784,6 +2854,12 @@ C
 C           FOREIGN LINE COUPLING INFORMATION READ IN                           
 C                                                                        
             READ (ALIN(I),925) Y1,G1,Y2,G2,Y3,G3,Y4,G4,IFLAG             
+C           THE SELF RECORD COMES NEXT. SET THIS BEFORE ANY SKIP: A
+C           SKIPPED -5 LINE LEFT IFLGM1 = 5, AND THE NEXT LINE WAS
+C           THEN READ AS A COUPLING RECORD (RUN-TIME ERROR).
+            IFLGM1 = 1
+C           A STRENGTH-REJECTED LINE KEEPS NO COUPLING RECORD
+            IF (STR.LT.SR(M)) GO TO 50
 C
 C
 C           SKIP OVER UNEEDED WAVENUMBERS
@@ -2820,6 +2896,8 @@ C
 C
 C           SKIP OVER UNEEDED WAVENUMBERS
 C
+C           A STRENGTH-REJECTED LINE KEEPS NO COUPLING RECORD
+            IF (STR.LT.SR(M)) GO TO 50
             IF (VNUS.LT.VMIN) GO TO 50
             ILIN3 = ILIN3 + 1                                            LN12770
             ALINC(ILIN3)  = ALIN(I)                                      LN12780
@@ -4676,6 +4754,46 @@ C
   920 FORMAT (/,' LINE COUPLING FROM THE HDF5 FILE (y_air OR lm_*)',
      *        ' (LINES)')
   930 FORMAT (5X,A6,' = ',I8)
+C
+      END
+
+      SUBROUTINE T16RPT (NMOL)
+C
+C     TAPE6 REPORT OF LINE COUPLING READ WITH 160-CHARACTER MAIN LINES
+C
+      COMMON /BUFID/ HID(10),HMOL(64),MOLIND(64),MCNTLC(64),MCNTNL(64),
+     *               SUMSTR(64),NMOLB,FLINLO,FLINHI,ILIN,ILINLC,ILINNL,
+     *               IREC,IRECTL,HID1(2),LSTWD
+      CHARACTER*8 HID,HID1,HMOL
+      COMMON /IFIL/ IRD,IPR,IPU,NWDR,LRC,ILNGTH,INLTE,IER,IPUOUT
+      COMMON /T16CPL/ NTCPL(64),NTORP,NTINC
+C
+      NTOT = 0
+      DO 10 M = 1, NMOL
+         NTOT = NTOT+NTCPL(M)
+   10 CONTINUE
+      IF (NTOT+NTORP+NTINC.EQ.0) RETURN
+      WRITE (IPR,900)
+      DO 20 M = 1, NMOL
+         IF (NTCPL(M).GT.0) WRITE (IPR,910) HMOL(M),NTCPL(M)
+   20 CONTINUE
+      IF (NTINC.GT.0) THEN
+         WRITE (IPR,920) NTINC
+         WRITE (*,920) NTINC
+      ENDIF
+      IF (NTORP.GT.0) THEN
+         WRITE (IPR,930) NTORP
+         WRITE (*,930) NTORP
+      ENDIF
+      RETURN
+C
+  900 FORMAT (/,' LINE COUPLING READ FROM TAPE1 (160-CHARACTER',
+     *        ' MAIN LINES) (LINES)')
+  910 FORMAT (5X,A6,' = ',I8)
+  920 FORMAT (' WARNING: ',I8,' LINES FLAGGED -5 WITHOUT BOTH',
+     *        ' COUPLING RECORDS: NOT COUPLED')
+  930 FORMAT (' WARNING: ',I8,' COUPLING RECORDS WITH NO LINE',
+     *        ' BEFORE THEM: IGNORED')
 C
       END
 
